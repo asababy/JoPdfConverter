@@ -16,11 +16,20 @@ namespace ExcelToPdfConverter.Core
                 current = current.Background(Helpers.StyleConverter.ConvertToHexColor(style.BackgroundColor));
             }
 
-            // 2. 边框：根据 style 动态判定（解决申请部门无边框问题）
-            if (style.BorderTop != Core.Models.BorderStyle.None || 
-                style.BorderBottom != Core.Models.BorderStyle.None)
+            // 2. 边框：严格按照Excel样式绘制（修复过度绘制问题）
+            // 只有当单元格确实有边框时才绘制边框
+            bool hasTopBorder = style.BorderTop != Core.Models.BorderStyle.None;
+            bool hasBottomBorder = style.BorderBottom != Core.Models.BorderStyle.None;
+            bool hasLeftBorder = style.BorderLeft != Core.Models.BorderStyle.None;
+            bool hasRightBorder = style.BorderRight != Core.Models.BorderStyle.None;
+
+            if (hasTopBorder || hasBottomBorder || hasLeftBorder || hasRightBorder)
             {
-                current = current.Border(0.5f).BorderColor("#333333");
+                // 分别设置四个方向的边框
+                if (hasTopBorder) current = current.BorderTop(0.5f).BorderColor("#333333");
+                if (hasBottomBorder) current = current.BorderBottom(0.5f).BorderColor("#333333");
+                if (hasLeftBorder) current = current.BorderLeft(0.5f).BorderColor("#333333");
+                if (hasRightBorder) current = current.BorderRight(0.5f).BorderColor("#333333");
             }
 
             // 3. 对齐
@@ -55,11 +64,19 @@ namespace ExcelToPdfConverter.Core
                 current = current.Background(Helpers.StyleConverter.ConvertToHexColor(style.BackgroundColor));
             }
 
-            // 2. 边框
-            if (style.BorderTop != Core.Models.BorderStyle.None || 
-                style.BorderBottom != Core.Models.BorderStyle.None)
+            // 2. 边框：严格按照Excel样式绘制（修复图片边框问题）
+            bool hasTopBorder = style.BorderTop != Core.Models.BorderStyle.None;
+            bool hasBottomBorder = style.BorderBottom != Core.Models.BorderStyle.None;
+            bool hasLeftBorder = style.BorderLeft != Core.Models.BorderStyle.None;
+            bool hasRightBorder = style.BorderRight != Core.Models.BorderStyle.None;
+
+            if (hasTopBorder || hasBottomBorder || hasLeftBorder || hasRightBorder)
             {
-                current = current.Border(0.5f).BorderColor("#333333");
+                // 分别设置四个方向的边框
+                if (hasTopBorder) current = current.BorderTop(0.5f).BorderColor("#333333");
+                if (hasBottomBorder) current = current.BorderBottom(0.5f).BorderColor("#333333");
+                if (hasLeftBorder) current = current.BorderLeft(0.5f).BorderColor("#333333");
+                if (hasRightBorder) current = current.BorderRight(0.5f).BorderColor("#333333");
             }
 
             // 3. 对齐
@@ -80,7 +97,13 @@ namespace ExcelToPdfConverter.Core
             // 4. 图片处理
             if (imageData != null && imageData.Length > 0)
             {
+                System.Diagnostics.Debug.WriteLine($"[ApplyCellStylesAndImage] 图片数据有效，开始渲染图片，缩放比例: {scale}");
                 current.Padding(2).Scale(scale).Image(imageData).FitArea();
+                System.Diagnostics.Debug.WriteLine($"[ApplyCellStylesAndImage] 图片渲染完成");
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"[ApplyCellStylesAndImage] 图片数据无效或为空");
             }
         }
     }

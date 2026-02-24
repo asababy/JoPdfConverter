@@ -11,9 +11,9 @@ namespace ExcelToPdfConverter.Helpers
     {
         public static ExcelToPdfConverter.Core.Models.BorderStyle ConvertToBorderStyle(NPOI.SS.UserModel.BorderStyle npoiBorder)
         {
-     
             return (int)npoiBorder switch
             {
+                0 => ExcelToPdfConverter.Core.Models.BorderStyle.None,    // None
                 1 => ExcelToPdfConverter.Core.Models.BorderStyle.Thin,   // Thin
                 2 => ExcelToPdfConverter.Core.Models.BorderStyle.Medium, // Medium
                 3 => ExcelToPdfConverter.Core.Models.BorderStyle.Dashed, // Dashed

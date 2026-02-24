@@ -22,26 +22,30 @@ namespace ExcelToPdfConverter.Core
 
                 ISheet sheet = workbook.GetSheetAt(0);
                 
-                // 1. 先解析寬度（改用像素以適配縮放）
+                // 1. 先解析宽度（改用像素单位，这对于等比缩放计算更精确）
                 ParseColumnWidths(sheet, templateData);
-                // 2. 解析圖片
+                // 2. 解析图片
                 ParseImages(sheet, templateData);
-                // 3. 解析單元格
+                // 3. 解析单元格
                 ParseCells(sheet, templateData);
-                // 4. 解析合併區域
+                // 5. 解析合併區域
                 ParseMergedRegions(sheet, templateData);
-                // 5. 標記動態行
+                // 6. 標記動態行
                 IdentifyDynamicRows(templateData);
             }
             return templateData;
         }
 
         private void ParseImages(ISheet sheet, TemplateData templateData)
-        {
+        {            
             if (sheet is XSSFSheet xssfSheet)
             {
                 var drawing = xssfSheet.CreateDrawingPatriarch() as XSSFDrawing;
-                if (drawing == null) return;
+                if (drawing == null) 
+                {
+                    return;
+                }
+                
                 foreach (var shape in drawing.GetShapes())
                 {
                     if (shape is XSSFPicture picture)
@@ -49,10 +53,47 @@ namespace ExcelToPdfConverter.Core
                         var anchor = picture.GetAnchor() as XSSFClientAnchor;
                         if (anchor != null)
                         {
+                            // 检测图片类型：嵌入单元格 vs 悬浮图片
+                            bool isEmbeddedInCell = (anchor.AnchorType == 0 && anchor.Col1 == anchor.Col2 && anchor.Row1 == anchor.Row2);
+                            bool isFloating = !isEmbeddedInCell;
+                            
+                            // 获取图片在Excel中的实际显示尺寸
+                            // Excel中的图片尺寸可以通过锚点的dx1, dy1, dx2, dy2计算
+                            float imageWidth = Math.Abs(anchor.Dx2 - anchor.Dx1) / 9525f; // EMU转换为像素
+                            float imageHeight = Math.Abs(anchor.Dy2 - anchor.Dy1) / 9525f; // EMU转换为像素
+                            
+                            // 如果计算出的尺寸不合理，使用默认值
+                            if (imageWidth <= 0 || imageHeight <= 0)
+                            {
+                                imageWidth = 200;
+                                imageHeight = 150;
+                            }
+                            
+                            // 计算图片的实际像素位置
+                            int adjustedRow = anchor.Row1;
+                            int adjustedCol = anchor.Col1;
+                            
+                            // 对于悬浮图片，使用原始位置
+                            if (isFloating)
+                            {
+                                // 不调整位置，保持原始Excel中的位置
+                                adjustedRow = anchor.Row1;
+                                adjustedCol = anchor.Col1;
+                            }
+                            else
+                            {
+                                // 对于嵌入图片，如果位置过大，尝试减去偏移
+                                if (adjustedRow > 100) adjustedRow = 0;
+                                if (adjustedCol > 100) adjustedCol = 2;
+                            }
+                            
                             templateData.Images.Add(new ExcelImage {
                                 Data = picture.PictureData.Data,
-                                Row = anchor.Row1,
-                                Column = anchor.Col1
+                                Row = adjustedRow,
+                                Column = adjustedCol,
+                                IsEmbedded = isEmbeddedInCell,
+                                Width = imageWidth,
+                                Height = imageHeight
                             });
                         }
                     }
@@ -89,7 +130,7 @@ namespace ExcelToPdfConverter.Core
 
                 for (int colIndex = 0; colIndex < maxCol; colIndex++)
                 {
-                    ICell cell = row?.GetCell(colIndex);
+                    ICell? cell = row?.GetCell(colIndex);
                     var cellData = new CellData();
 
                     if (cell != null)
@@ -111,7 +152,7 @@ namespace ExcelToPdfConverter.Core
             return cell.CellType switch {
                 CellType.String => cell.StringCellValue ?? string.Empty,
                 CellType.Numeric => DateUtil.IsCellDateFormatted(cell) ? cell.DateCellValue?.ToString("yyyy-MM-dd") ?? string.Empty : cell.NumericCellValue.ToString(),
-                CellType.Boolean => cell.BooleanCellValue.ToString(),
+                CellType.Boolean => (cell.BooleanCellValue ? cell.BooleanCellValue.ToString() : string.Empty),
                 CellType.Formula => cell.CellType == CellType.Numeric ? cell.NumericCellValue.ToString() : cell.CellFormula ?? string.Empty,
                 _ => string.Empty
             };

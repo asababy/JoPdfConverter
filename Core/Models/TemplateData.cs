@@ -19,6 +19,9 @@ namespace ExcelToPdfConverter.Core.Models
         public byte[]? Data { get; set; }
         public int Row { get; set; }
         public int Column { get; set; }
+        public bool IsEmbedded { get; set; } = false; // true=嵌入单元格, false=悬浮图片
+        public float Width { get; set; } = 0; // 图片原始宽度
+        public float Height { get; set; } = 0; // 图片原始高度
     }
 
     public class CellData
