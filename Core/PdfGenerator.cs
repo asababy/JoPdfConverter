@@ -1,0 +1,153 @@
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ExcelToPdfConverter.Core.Models;
+
+namespace ExcelToPdfConverter.Core
+{
+    public class PdfGenerator
+    {
+        static PdfGenerator()
+        {
+            // 设置社区版许可证，防止运行警告
+            QuestPDF.Settings.License = LicenseType.Community;
+        }
+
+        public string GeneratePdf(TemplateData templateData, DataObject model)
+        {
+            using var stream = new MemoryStream();
+            
+            Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    // 1. 设置页面基础属性
+                    page.Margin(20);
+                    // 绝大多数多列 Excel 报表建议使用 A4 横向
+                    page.Size(PageSizes.A4.Landscape());
+
+                    page.Content().Table(table =>
+                    {
+                        // 2. 动态定义列宽（核心：不再写死，而是使用从 Excel 解析到的宽度比例）
+                        int columnCount = GetMaxColumnCount(templateData);
+                        table.ColumnsDefinition(columns =>
+                        {
+                            for (int i = 0; i < columnCount; i++)
+                            {
+                                if (templateData.ColumnWidths != null && i < templateData.ColumnWidths.Count)
+                                {
+                                    // 使用 Excel 原始列宽作为权重
+                                    columns.RelativeColumn(templateData.ColumnWidths[i]);
+                                }
+                                else
+                                {
+                                    columns.RelativeColumn(1);
+                                }
+                            }
+                        });
+
+                        // 3. 逐行渲染逻辑
+                        for (int rowIndex = 0; rowIndex < templateData.Cells.Count; rowIndex++)
+                        {
+                            // 遵循 Saved Info: ## 开头为动态行，需要循环渲染 DynamicData
+                            if (templateData.DynamicRowIndices.Contains(rowIndex))
+                            {
+                                if (model.DynamicData != null && model.DynamicData.Count > 0)
+                                {
+                                    foreach (var dynamicItem in model.DynamicData)
+                                    {
+                                        RenderSingleRow(table, templateData, rowIndex, dynamicItem, model.FixedData);
+                                    }
+                                }
+                                // 如果没有动态数据，则不渲染该行模板
+                            }
+                            else
+                            {
+                                // 普通行（包含静态内容或 $$ 固定占位符）
+                                RenderSingleRow(table, templateData, rowIndex, new Dictionary<string, object>(), model.FixedData);
+                            }
+                        }
+                    });
+                });
+            }).GeneratePdf(stream);
+            
+            return Convert.ToBase64String(stream.ToArray());
+        }
+
+        /// <summary>
+        /// 渲染单行内容，处理合并单元格和样式映射
+        /// </summary>
+        private void RenderSingleRow(TableDescriptor table, TemplateData templateData, int rowIndex, Dictionary<string, object> dynamicItem, Dictionary<string, object> fixedData)
+        {
+            var rowCells = templateData.Cells[rowIndex];
+
+            for (int colIndex = 0; colIndex < rowCells.Count; colIndex++)
+            {
+                // 【关键修复】如果是合并单元格区域内的非起始单元格，必须跳过，否则会挤乱布局
+                if (IsPartOfMergedRegionButNotStart(templateData, rowIndex, colIndex)) continue;
+
+                var cellData = rowCells[colIndex];
+                string content = ResolveCellContent(cellData, dynamicItem, fixedData);
+
+                var cell = table.Cell();
+
+                // 【关键修复】应用跨行跨列（这是标题居中、底部长框的关键）
+                var region = templateData.MergedRegions.FirstOrDefault(r => r.StartRow == rowIndex && r.StartColumn == colIndex);
+                if (region != null)
+                {
+                    uint colSpan = (uint)(region.EndColumn - region.StartColumn + 1);
+                    uint rowSpan = (uint)(region.EndRow - region.StartRow + 1);
+                    
+                    if (colSpan > 1) cell.ColumnSpan(colSpan);
+                    if (rowSpan > 1) cell.RowSpan(rowSpan);
+                }
+
+                // 调用扩展方法应用样式（边框、对齐、字体、文字溢出处理）
+                cell.Element(container =>
+                {
+                    container.ApplyCellStylesAndText(content, cellData.Style);
+                });
+            }
+        }
+
+        /// <summary>
+        /// 解析占位符内容：支持 $$ (固定) 和 ## (动态)
+        /// </summary>
+        private string ResolveCellContent(CellData cell, Dictionary<string, object> dynamicItem, Dictionary<string, object> fixedData)
+        {
+            // 1. 处理动态行内的占位符 (##)
+            if (cell.IsDynamicPlaceholder && dynamicItem.ContainsKey(cell.PlaceholderName))
+                return dynamicItem[cell.PlaceholderName]?.ToString() ?? "";
+
+            // 2. 处理固定占位符 ($$)
+            if (cell.IsFixedPlaceholder && fixedData.ContainsKey(cell.PlaceholderName))
+                return fixedData[cell.PlaceholderName]?.ToString() ?? "";
+
+            // 3. 处理静态文本
+            return cell.Text ?? "";
+        }
+
+        /// <summary>
+        /// 检查指定单元格是否属于合并区域且不是合并的起始点
+        /// </summary>
+        private bool IsPartOfMergedRegionButNotStart(TemplateData data, int r, int c)
+        {
+            return data.MergedRegions.Any(region => 
+                r >= region.StartRow && r <= region.EndRow && 
+                c >= region.StartColumn && c <= region.EndColumn && 
+                !(r == region.StartRow && c == region.StartColumn));
+        }
+
+        /// <summary>
+        /// 获取模板中最大的列数，用于定义表格结构
+        /// </summary>
+        private int GetMaxColumnCount(TemplateData templateData)
+        {
+            return templateData.Cells.Any() ? templateData.Cells.Max(r => r.Count) : 1;
+        }
+    }
+}
