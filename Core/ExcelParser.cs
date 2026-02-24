@@ -80,6 +80,7 @@ namespace ExcelToPdfConverter.Core
         private void ParseCells(ISheet sheet, TemplateData templateData)
         {
             int rowCount = sheet.LastRowNum + 1;
+            
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++)
             {
                 IRow row = sheet.GetRow(rowIndex);
@@ -90,14 +91,17 @@ namespace ExcelToPdfConverter.Core
                 {
                     ICell cell = row?.GetCell(colIndex);
                     var cellData = new CellData();
+
                     if (cell != null)
                     {
-                        cellData.Text = GetCellText(cell);
+                        cellData.Text = GetCellText(cell) ?? string.Empty;
                         cellData.Style = ExtractCellStyle(cell);
                         CheckPlaceholders(cellData, templateData);
                     }
+
                     rowCells.Add(cellData);
                 }
+
                 templateData.Cells.Add(rowCells);
             }
         }
@@ -105,10 +109,10 @@ namespace ExcelToPdfConverter.Core
         private string GetCellText(ICell cell)
         {
             return cell.CellType switch {
-                CellType.String => cell.StringCellValue,
-                CellType.Numeric => DateUtil.IsCellDateFormatted(cell) ? cell.DateCellValue?.ToString("yyyy-MM-dd") : cell.NumericCellValue.ToString(),
+                CellType.String => cell.StringCellValue ?? string.Empty,
+                CellType.Numeric => DateUtil.IsCellDateFormatted(cell) ? cell.DateCellValue?.ToString("yyyy-MM-dd") ?? string.Empty : cell.NumericCellValue.ToString(),
                 CellType.Boolean => cell.BooleanCellValue.ToString(),
-                CellType.Formula => cell.CellType == CellType.Numeric ? cell.NumericCellValue.ToString() : cell.CellFormula,
+                CellType.Formula => cell.CellType == CellType.Numeric ? cell.NumericCellValue.ToString() : cell.CellFormula ?? string.Empty,
                 _ => string.Empty
             };
         }

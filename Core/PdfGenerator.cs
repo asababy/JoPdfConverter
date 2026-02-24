@@ -106,10 +106,21 @@ namespace ExcelToPdfConverter.Core
                     if (rowSpan > 1) cell.RowSpan(rowSpan);
                 }
 
-                // 调用扩展方法应用样式（边框、对齐、字体、文字溢出处理）
+                // 检查该位置是否有图片
+                var image = templateData.Images.FirstOrDefault(img => img.Row == rowIndex && img.Column == colIndex);
+                
                 cell.Element(container =>
                 {
-                    container.ApplyCellStylesAndText(content, cellData.Style);
+                    if (image?.Data != null && image.Data.Length > 0)
+                    {
+                        // 渲染图片
+                        container.ApplyCellStylesAndImage(image.Data, cellData.Style);
+                    }
+                    else
+                    {
+                        // 渲染文本
+                        container.ApplyCellStylesAndText(content, cellData.Style);
+                    }
                 });
             }
         }
