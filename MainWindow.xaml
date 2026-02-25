@@ -97,42 +97,44 @@
                     <ColumnDefinition Width="0.8*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="White" CornerRadius="12" Margin="0,0,25,0" Effect="{StaticResource CardShadow}">
+                <Border Grid.Column="0" Background="White" CornerRadius="12" Margin="0,0,25,0" Effect="{StaticResource CardShadow}"
+                        AllowDrop="True" 
+                        Drop="Border_Drop" 
+                        DragEnter="Border_DragEnter" 
+                        DragLeave="Border_DragLeave"
+                        DragOver="Border_DragOver">
                     <Grid Margin="30">
                         <StackPanel>
                             <TextBlock Text="数据源设置" FontSize="16" FontWeight="Bold" Foreground="#181C32" Margin="0,0,0,20"/>
                             
-                            <TextBlock Text="Excel 模板路径" Foreground="#7E8299" FontSize="12" Margin="0,0,0,8"/>
-                            <Grid Margin="0,0,0,30">
+                            <Border Background="#F0F8FF" CornerRadius="8" BorderBrush="#B3D9FF" BorderThickness="2" Margin="0,0,0,20" Padding="20">
+                                <Grid>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Button Background="Transparent" BorderThickness="0" Padding="10" Cursor="Hand"
+                                                Command="{Binding SelectExcelFileCommand}">
+                                            <TextBlock Text="➕" FontSize="36" Foreground="#2C5282"/>
+                                        </Button>
+                                        <TextBlock Text="拖拽 Excel 文件到此处" FontSize="14" FontWeight="SemiBold" 
+                                                   Foreground="#2C5282" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                        <TextBlock Text="或点击图标选择文件" FontSize="12" Foreground="#718096" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            
+                            <TextBlock Text="{Binding ExcelFilePath}" FontSize="10" Foreground="#181C32" 
+                                     TextWrapping="Wrap" Margin="0,0,0,20"/>
+                            
+                            <TextBlock Text="PDF输出位置" Foreground="#7E8299" FontSize="12" Margin="0,0,0,8"/>
+                            <Grid Margin="0,0,0,20">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="110"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding ExcelFilePath}" IsReadOnly="True" Padding="12" Background="#F5F8FA" 
-                                         BorderBrush="#EFF2F5" BorderThickness="1" VerticalContentAlignment="Center"/>
+                                <TextBox Grid.Column="0" Text="{Binding OutputFolderPath}" IsReadOnly="True" Padding="12" Background="#F5F8FA" 
+                                         BorderBrush="#EFF2F5" BorderThickness="1" VerticalContentAlignment="Center" FontSize="10"/>
                                 <Button Grid.Column="1" Style="{StaticResource ActionButtonStyle}" Background="#3699FF" 
-                                        Content="浏览文件" Margin="10,0,0,0" Height="42" Command="{Binding SelectExcelFileCommand}"/>
+                                        Content="选择文件夹" Margin="10,0,0,0" Height="42" Command="{Binding SelectOutputFolderCommand}"/>
                             </Grid>
-
-                            <TextBlock Text="规则参考指引" FontSize="14" FontWeight="Bold" Foreground="#181C32" Margin="0,0,0,12"/>
-                            <Border Background="#F9F9FB" CornerRadius="8" BorderBrush="#EBEEF5" BorderThickness="1">
-                                <StackPanel Margin="20">
-                                    <Grid Margin="0,0,0,18">
-                                        <Border Width="4" Height="32" Background="#3699FF" HorizontalAlignment="Left" CornerRadius="2"/>
-                                        <StackPanel Margin="15,0,0,0">
-                                            <TextBlock Text="$$ 固定单元格" FontWeight="Bold" FontSize="13" Foreground="#3F4254"/>
-                                            <TextBlock Text="用于固定位置的值替换。示例：$$证书编号" FontSize="12" Foreground="#7E8299" Margin="0,2,0,0"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid>
-                                        <Border Width="4" Height="32" Background="#7239EA" HorizontalAlignment="Left" CornerRadius="2"/>
-                                        <StackPanel Margin="15,0,0,0">
-                                            <TextBlock Text="## 动态模板行" FontWeight="Bold" FontSize="13" Foreground="#3F4254"/>
-                                            <TextBlock Text="首个包含此符号的行将作为动态行模板。示例：##产品名" FontSize="12" Foreground="#7E8299" Margin="0,2,0,0"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -148,13 +150,9 @@
                         <TextBlock Grid.Row="0" Text="执行中心" FontSize="16" FontWeight="Bold" Foreground="#181C32" Margin="0,0,0,25"/>
 
                         <StackPanel Grid.Row="1">
-                            <Button Style="{StaticResource ActionButtonStyle}" Background="#F3F6F9" Foreground="#3F4254" 
-                                    BorderBrush="#E1E3EA" BorderThickness="1"
-                                    Content="1. 解析并预览代码" Height="48" Margin="0,0,0,15" Command="{Binding GeneratePdfCommand}"/>
-
                             <Button Style="{StaticResource ActionButtonStyle}" Background="#50CD89" 
-                                    Content="2. 立即生成 PDF" Height="55" FontWeight="Bold" FontSize="15" 
-                                    IsEnabled="{Binding CanSavePdf}" Command="{Binding SavePdfCommand}"/>
+                                    Content="生成 PDF" Height="55" FontWeight="Bold" FontSize="15" 
+                                    IsEnabled="{Binding CanGeneratePdf}" Command="{Binding GeneratePdfCommand}"/>
 
                             <Border Background="#FFF8F1" CornerRadius="8" Margin="0,25,0,0" BorderBrush="#FEF0E4" BorderThickness="1">
                                 <StackPanel Margin="15">

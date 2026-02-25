@@ -73,20 +73,6 @@ namespace ExcelToPdfConverter.Core
                             int adjustedRow = anchor.Row1;
                             int adjustedCol = anchor.Col1;
                             
-                            // 对于悬浮图片，使用原始位置
-                            if (isFloating)
-                            {
-                                // 不调整位置，保持原始Excel中的位置
-                                adjustedRow = anchor.Row1;
-                                adjustedCol = anchor.Col1;
-                            }
-                            else
-                            {
-                                // 对于嵌入图片，如果位置过大，尝试减去偏移
-                                if (adjustedRow > 100) adjustedRow = 0;
-                                if (adjustedCol > 100) adjustedCol = 2;
-                            }
-                            
                             templateData.Images.Add(new ExcelImage {
                                 Data = picture.PictureData.Data,
                                 Row = adjustedRow,
@@ -112,7 +98,7 @@ namespace ExcelToPdfConverter.Core
 
             for (int i = 0; i < maxCols; i++)
             {
-                // 改用像素單位，這對於等比縮放計算更精確
+                // 改用像素单位，这对于等比缩放计算更精确
                 float width = (float)sheet.GetColumnWidthInPixels(i); 
                 templateData.ColumnWidths.Add(width > 0 ? width : 50f);
             }

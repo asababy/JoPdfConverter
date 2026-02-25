@@ -18,12 +18,13 @@ namespace ExcelToPdfConverter
         private bool _isGenerating;
         private double _progressValue;
         private string _generatedPdfBase64 = string.Empty;
+        private string _outputFolderPath = string.Empty;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public ICommand SelectExcelFileCommand { get; }
         public ICommand GeneratePdfCommand { get; }
-        public ICommand SavePdfCommand { get; }
+        public ICommand SelectOutputFolderCommand { get; }
 
         public string ExcelFilePath
         {
@@ -33,6 +34,16 @@ namespace ExcelToPdfConverter
                 _excelFilePath = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanGeneratePdf)); // 添加这行
+            }
+        }
+
+        public string OutputFolderPath
+        {
+            get => _outputFolderPath;
+            set
+            {
+                _outputFolderPath = value;
+                OnPropertyChanged();
             }
         }
 
@@ -74,14 +85,16 @@ namespace ExcelToPdfConverter
         {
             SelectExcelFileCommand = new RelayCommand(SelectExcelFile);
             GeneratePdfCommand = new RelayCommand(GeneratePdf, () => CanGeneratePdf);
-            SavePdfCommand = new RelayCommand(SavePdf, () => CanSavePdf);
+            SelectOutputFolderCommand = new RelayCommand(SelectOutputFolder);
+            
+            // 设置默认输出文件夹为桌面
+            OutputFolderPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Excel转PDF输出");
         }
 
         // 添加一个方法来刷新命令状态
         public void RefreshCommands()
         {
             ((RelayCommand)GeneratePdfCommand).RaiseCanExecuteChanged();
-            ((RelayCommand)SavePdfCommand).RaiseCanExecuteChanged();
         }
 
         private void SelectExcelFile()
@@ -103,6 +116,30 @@ namespace ExcelToPdfConverter
                 
                 OnPropertyChanged(nameof(CanGeneratePdf));
                 RefreshCommands(); // 添加这行
+            }
+        }
+
+        private void SelectOutputFolder()
+        {
+            // 使用OpenFileDialog模拟文件夹选择
+            var openFileDialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "文件夹|*.*",
+                Title = "选择PDF输出文件夹",
+                CheckFileExists = false,
+                CheckPathExists = true,
+                FileName = OutputFolderPath
+            };
+
+            // 如果用户选择了"文件"，实际上获取的是文件夹路径
+            if (openFileDialog.ShowDialog() == true)
+            {
+                string selectedPath = openFileDialog.FileName;
+                if (Directory.Exists(selectedPath))
+                {
+                    OutputFolderPath = selectedPath;
+                    StatusMessage = $"PDF输出文件夹已设置为: {OutputFolderPath}";
+                }
             }
         }
 
@@ -136,30 +173,34 @@ namespace ExcelToPdfConverter
                 var model = GenerateSampleData();
                 await UpdateProgress(progress, 60);
 
-                // 生成PDF (用于验证)
+                // 生成PDF
                 var generator = new PdfGenerator();
                 _generatedPdfBase64 = generator.GeneratePdf(templateData, model);
                 await UpdateProgress(progress, 80);
 
-                // 生成CS代码
-                var analyzer = new TemplateAnalyzer();
-                string generatedCode = analyzer.GenerateQuestPdfCode(templateData);
-                await UpdateProgress(progress, 90);
+                // 确保输出文件夹存在
+                if (!Directory.Exists(OutputFolderPath))
+                {
+                    Directory.CreateDirectory(OutputFolderPath);
+                }
 
-                // 保存生成的CS代码到临时文件
-                string codeFilePath = Path.Combine(Path.GetTempPath(), "GeneratedPdfCode.cs");
-                File.WriteAllText(codeFilePath, generatedCode);
+                // 生成PDF文件名
+                string excelFileName = Path.GetFileNameWithoutExtension(ExcelFilePath);
+                string pdfFileName = $"{excelFileName}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                string pdfFilePath = Path.Combine(OutputFolderPath, pdfFileName);
 
-                StatusMessage = $"CS代码生成成功！保存到: {codeFilePath}";
-                MessageBox.Show($"CS代码生成成功！\n代码文件保存到: {codeFilePath}\n\n现在可以点击'生成真正的PDF'按钮来生成PDF文件。", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                // 保存PDF文件
+                byte[] pdfBytes = Convert.FromBase64String(_generatedPdfBase64);
+                File.WriteAllBytes(pdfFilePath, pdfBytes);
+                await UpdateProgress(progress, 100);
 
-                OnPropertyChanged(nameof(CanSavePdf));
-                RefreshCommands();
+                StatusMessage = $"PDF文件已成功保存到: {pdfFilePath}";
+                MessageBox.Show($"PDF文件已成功生成并保存！\n文件位置: {pdfFilePath}", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 StatusMessage = $"Error: {ex.Message}";
-                MessageBox.Show($"Error generating CS code: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Error generating PDF: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
