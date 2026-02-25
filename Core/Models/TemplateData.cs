@@ -7,11 +7,8 @@ namespace ExcelToPdfConverter.Core.Models
     {
         public List<List<CellData>> Cells { get; set; } = new List<List<CellData>>();
         public List<MergedRegion> MergedRegions { get; set; } = new List<MergedRegion>();
-        public List<int> DynamicRowIndices { get; set; } = new List<int>();
         public List<float> ColumnWidths { get; set; } = new List<float>();
         public List<ExcelImage> Images { get; set; } = new List<ExcelImage>(); // 用于存储 Logo
-        public Dictionary<string, string> FixedPlaceholders { get; set; } = new Dictionary<string, string>();
-        public Dictionary<string, string> DynamicPlaceholders { get; set; } = new Dictionary<string, string>();
     }
 
     public class ExcelImage
@@ -28,10 +25,6 @@ namespace ExcelToPdfConverter.Core.Models
     {
         public string Text { get; set; } = string.Empty;
         public CellStyle Style { get; set; } = new CellStyle();
-        public bool IsFixedPlaceholder { get; set; } = false;
-        public bool IsDynamicPlaceholder { get; set; } = false;
-        public string PlaceholderName { get; set; } = string.Empty;
-        public bool IsStaticValue { get; set; } = false; // 必须保留，修复 Analyzer 报错
     }
 
     public class MergedRegion
@@ -40,11 +33,5 @@ namespace ExcelToPdfConverter.Core.Models
         public int EndRow { get; set; }
         public int StartColumn { get; set; }
         public int EndColumn { get; set; }
-    }
-
-    public class DataObject
-    {
-        public Dictionary<string, object> FixedData { get; set; } = new Dictionary<string, object>();
-        public List<Dictionary<string, object>> DynamicData { get; set; } = new List<Dictionary<string, object>>();
     }
 }

@@ -28,10 +28,8 @@ namespace ExcelToPdfConverter.Core
                 ParseImages(sheet, templateData);
                 // 3. 解析单元格
                 ParseCells(sheet, templateData);
-                // 5. 解析合併區域
+                // 4. 解析合併區域
                 ParseMergedRegions(sheet, templateData);
-                // 6. 標記動態行
-                IdentifyDynamicRows(templateData);
             }
             return templateData;
         }
@@ -123,7 +121,6 @@ namespace ExcelToPdfConverter.Core
                     {
                         cellData.Text = GetCellText(cell) ?? string.Empty;
                         cellData.Style = ExtractCellStyle(cell);
-                        CheckPlaceholders(cellData, templateData);
                     }
 
                     rowCells.Add(cellData);
@@ -161,21 +158,6 @@ namespace ExcelToPdfConverter.Core
             return style;
         }
 
-        private void CheckPlaceholders(CellData cellData, TemplateData templateData)
-        {
-            string text = cellData.Text;
-            if (text.StartsWith("$$")) {
-                cellData.IsFixedPlaceholder = true;
-                cellData.PlaceholderName = text.Substring(2);
-                templateData.FixedPlaceholders[cellData.PlaceholderName] = text;
-            } else if (text.StartsWith("##")) {
-                cellData.IsDynamicPlaceholder = true;
-                cellData.PlaceholderName = text.Substring(2);
-                templateData.DynamicPlaceholders[cellData.PlaceholderName] = text;
-            } else if (!string.IsNullOrWhiteSpace(text)) {
-                cellData.IsStaticValue = true;
-            }
-        }
 
         private void ParseMergedRegions(ISheet sheet, TemplateData templateData)
         {
@@ -187,13 +169,6 @@ namespace ExcelToPdfConverter.Core
                     StartColumn = m.FirstColumn, EndColumn = m.LastColumn
                 });
             }
-        }
-
-        private void IdentifyDynamicRows(TemplateData templateData)
-        {
-            for (int i = 0; i < templateData.Cells.Count; i++)
-                if (templateData.Cells[i].Any(c => c.IsDynamicPlaceholder))
-                    templateData.DynamicRowIndices.Add(i);
         }
     }
 }

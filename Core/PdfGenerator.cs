@@ -17,7 +17,7 @@ namespace ExcelToPdfConverter.Core
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
-        public string GeneratePdf(TemplateData templateData, DataObject model)
+        public string GeneratePdf(TemplateData templateData)
         {
             using var stream = new MemoryStream();
             
@@ -85,23 +85,8 @@ namespace ExcelToPdfConverter.Core
                         // 3. 逐行渲染逻辑
                         for (int currentRowIndex = 0; currentRowIndex < templateData.Cells.Count; currentRowIndex++)
                         {
-                            // 遵循 Saved Info: ## 开头为动态行，需要循环渲染 DynamicData
-                            if (templateData.DynamicRowIndices.Contains(currentRowIndex))
-                            {
-                                if (model.DynamicData != null && model.DynamicData.Count > 0)
-                                {
-                                    foreach (var dynamicItem in model.DynamicData)
-                                    {
-                                        RenderSingleRow(table, templateData, currentRowIndex, dynamicItem, model.FixedData);
-                                    }
-                                }
-                                // 如果没有动态数据，则不渲染该行模板
-                            }
-                            else
-                            {
-                                // 普通行（包含静态内容或 $$ 固定占位符）
-                                RenderSingleRow(table, templateData, currentRowIndex, new Dictionary<string, object>(), model.FixedData);
-                            }
+                            // 直接渲染每一行
+                            RenderSingleRow(table, templateData, currentRowIndex);
                         }
                     });
                     });
@@ -114,7 +99,7 @@ namespace ExcelToPdfConverter.Core
         /// <summary>
         /// 渲染单行内容，处理合并单元格和样式映射
         /// </summary>
-        private void RenderSingleRow(TableDescriptor table, TemplateData templateData, int rowIndex, Dictionary<string, object> dynamicItem, Dictionary<string, object> fixedData)
+        private void RenderSingleRow(TableDescriptor table, TemplateData templateData, int rowIndex)
         {
             var rowCells = templateData.Cells[rowIndex];
 
@@ -124,7 +109,7 @@ namespace ExcelToPdfConverter.Core
                 if (IsPartOfMergedRegionButNotStart(templateData, rowIndex, colIndex)) continue;
 
                 var cellData = rowCells[colIndex];
-                string content = ResolveCellContent(cellData, dynamicItem, fixedData);
+                string content = ResolveCellContent(cellData);
 
                 var cell = table.Cell();
 
@@ -164,19 +149,10 @@ namespace ExcelToPdfConverter.Core
         }
 
         /// <summary>
-        /// 解析占位符内容：支持 $$ (固定) 和 ## (动态)
+        /// 直接返回单元格原始文本内容
         /// </summary>
-        private string ResolveCellContent(CellData cell, Dictionary<string, object> dynamicItem, Dictionary<string, object> fixedData)
+        private string ResolveCellContent(CellData cell)
         {
-            // 1. 处理动态行内的占位符 (##)
-            if (cell.IsDynamicPlaceholder && dynamicItem.ContainsKey(cell.PlaceholderName))
-                return dynamicItem[cell.PlaceholderName]?.ToString() ?? "";
-
-            // 2. 处理固定占位符 ($$)
-            if (cell.IsFixedPlaceholder && fixedData.ContainsKey(cell.PlaceholderName))
-                return fixedData[cell.PlaceholderName]?.ToString() ?? "";
-
-            // 3. 处理静态文本
             return cell.Text ?? "";
         }
 

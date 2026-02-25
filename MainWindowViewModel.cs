@@ -12,12 +12,11 @@ namespace ExcelToPdfConverter
 {
     public class MainWindowViewModel : INotifyPropertyChanged
     {
-        // 在字段声明时为 _excelFilePath、_statusMessage、_generatedPdfBase64 提供默认值，避免 CS8618 警告
+        // 在字段声明时为 _excelFilePath、_statusMessage 提供默认值，避免 CS8618 警告
         private string _excelFilePath = string.Empty;
         private string _statusMessage = string.Empty;
         private bool _isGenerating;
         private double _progressValue;
-        private string _generatedPdfBase64 = string.Empty;
         private string _outputFolderPath = string.Empty;
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -79,7 +78,6 @@ namespace ExcelToPdfConverter
         }
 
         public bool CanGeneratePdf => !string.IsNullOrEmpty(ExcelFilePath) && File.Exists(ExcelFilePath) && !IsGenerating;
-        public bool CanSavePdf => !string.IsNullOrEmpty(_generatedPdfBase64);
 
         public MainWindowViewModel()
         {
@@ -149,7 +147,7 @@ namespace ExcelToPdfConverter
             {
                 IsGenerating = true;
                 ProgressValue = 0;
-                StatusMessage = "正在生成CS代码...";
+                StatusMessage = "正在生成PDF...";
 
                 // 确保在开始生成前刷新命令状态
                 RefreshCommands();
@@ -162,21 +160,17 @@ namespace ExcelToPdfConverter
 
                 // 读取Excel文件
                 byte[] excelBytes = File.ReadAllBytes(ExcelFilePath);
-                await UpdateProgress(progress, 20);
+                await UpdateProgress(progress, 30);
 
                 // 解析Excel模板
                 var parser = new ExcelParser();
                 var templateData = parser.ParseExcelTemplate(excelBytes);
-                await UpdateProgress(progress, 40);
-
-                // 生成示例数据
-                var model = GenerateSampleData();
                 await UpdateProgress(progress, 60);
 
-                // 生成PDF
+                // 生成PDF（直接转换，无需数据）
                 var generator = new PdfGenerator();
-                _generatedPdfBase64 = generator.GeneratePdf(templateData, model);
-                await UpdateProgress(progress, 80);
+                string pdfBase64 = generator.GeneratePdf(templateData);
+                await UpdateProgress(progress, 90);
 
                 // 确保输出文件夹存在
                 if (!Directory.Exists(OutputFolderPath))
@@ -190,7 +184,7 @@ namespace ExcelToPdfConverter
                 string pdfFilePath = Path.Combine(OutputFolderPath, pdfFileName);
 
                 // 保存PDF文件
-                byte[] pdfBytes = Convert.FromBase64String(_generatedPdfBase64);
+                byte[] pdfBytes = Convert.FromBase64String(pdfBase64);
                 File.WriteAllBytes(pdfFilePath, pdfBytes);
                 await UpdateProgress(progress, 100);
 
@@ -213,91 +207,6 @@ namespace ExcelToPdfConverter
         {
             await System.Threading.Tasks.Task.Delay(100);
             progress.Report(value);
-        }
-
-        private ExcelToPdfConverter.Core.Models.DataObject GenerateSampleData()
-        {
-            var model = new ExcelToPdfConverter.Core.Models.DataObject();
-
-            // 固定数据 - 根据你的Excel模板中的占位符
-            model.FixedData = new Dictionary<string, object>
-            {
-                { "G", "PT 印尼 Certi质量品牌产品" },
-                { "T", "华青 ficat 证明名称" },
-                { "CompanyName", "Chin 铝业" },
-                { "TotalBundles", "100" },
-                { "TotalWeight", "5000.00" },
-                { "Grade", "A1" },
-                { "ReportDate", DateTime.Now.ToString("yyyy-MM-dd") },
-                { "CertNo", "CERT-2024-001" }
-            };
-
-            // 动态数据 - 根据你的Excel模板
-            model.DynamicData = new List<Dictionary<string, object>>
-            {
-                new Dictionary<string, object>
-                {
-                    { "BatchNo", "BATCH-001" },
-                    { "BaleNumber", "B001" },
-                    { "BlockCount", "44" },
-                    { "Weight", "120.50" },
-                    { "Si", "0.12" },
-                    { "Fe", "0.35" },
-                    { "Zn", "0.02" },
-                    { "Ga", "0.01" },
-                    { "V", "0.08" },
-                    { "Cr", "0.15" },
-                    { "Cu", "0.05" }
-                },
-                new Dictionary<string, object>
-                {
-                    { "BatchNo", "BATCH-002" },
-                    { "BaleNumber", "B002" },
-                    { "BlockCount", "44" },
-                    { "Weight", "118.75" },
-                    { "Si", "0.11" },
-                    { "Fe", "0.33" },
-                    { "Zn", "0.03" },
-                    { "Ga", "0.01" },
-                    { "V", "0.07" },
-                    { "Cr", "0.14" },
-                    { "Cu", "0.04" }
-                }
-            };
-
-            return model;
-        }
-
-        private void SavePdf()
-        {
-            if (string.IsNullOrEmpty(_generatedPdfBase64))
-            {
-                MessageBox.Show("请先生成CS代码！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            var saveFileDialog = new Microsoft.Win32.SaveFileDialog
-            {
-                Filter = "PDF Files|*.pdf",
-                Title = "保存生成的PDF",
-                FileName = $"Generated_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
-            };
-
-            if (saveFileDialog.ShowDialog() == true)
-            {
-                try
-                {
-                    byte[] pdfBytes = Convert.FromBase64String(_generatedPdfBase64);
-                    File.WriteAllBytes(saveFileDialog.FileName, pdfBytes);
-                    StatusMessage = $"PDF保存成功: {saveFileDialog.FileName}";
-                    MessageBox.Show("PDF生成并保存成功！", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    StatusMessage = $"Error saving PDF: {ex.Message}";
-                    MessageBox.Show($"Error saving PDF: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
         }
 
         protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = "")
