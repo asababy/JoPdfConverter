@@ -7,12 +7,13 @@ using System.IO;
 using System.Linq;
 using ExcelToPdfConverter.Core.Models;
 using ExcelToPdfConverter.Helpers;
+using NPOI.Util;
 
 namespace ExcelToPdfConverter.Core
 {
     public class ExcelParser
     {
-        public TemplateData ParseExcelTemplate(byte[] excelBytes)
+        public static TemplateData ParseExcelTemplate(byte[] excelBytes)
         {
             var templateData = new TemplateData();
             using (var stream = new MemoryStream(excelBytes))
@@ -21,63 +22,65 @@ namespace ExcelToPdfConverter.Core
                     ? new XSSFWorkbook(stream) : new HSSFWorkbook(stream);
 
                 ISheet sheet = workbook.GetSheetAt(0);
-                
+
                 // 1. 先解析宽度（改用像素单位，这对于等比缩放计算更精确）
                 ParseColumnWidths(sheet, templateData);
-                // 2. 解析图片
+                // 2. 解析行高
+                ParseRowHeights(sheet, templateData);
+                // 3. 解析图片
                 ParseImages(sheet, templateData);
-                // 3. 解析单元格
+                // 4. 解析单元格
                 ParseCells(sheet, templateData);
-                // 4. 解析合併區域
+                // 5. 解析合併區域
                 ParseMergedRegions(sheet, templateData);
             }
             return templateData;
         }
 
-        private void ParseImages(ISheet sheet, TemplateData templateData)
+        private static void ParseImages(ISheet sheet, TemplateData templateData)
         {            
             if (sheet is XSSFSheet xssfSheet)
             {
-                var drawing = xssfSheet.CreateDrawingPatriarch() as XSSFDrawing;
-                if (drawing == null) 
+                if (xssfSheet.CreateDrawingPatriarch() is not XSSFDrawing drawing)
                 {
                     return;
                 }
-                
+
                 foreach (var shape in drawing.GetShapes())
                 {
                     if (shape is XSSFPicture picture)
                     {
-                        var anchor = picture.GetAnchor() as XSSFClientAnchor;
-                        if (anchor != null)
+                        if (picture.GetAnchor() is XSSFClientAnchor anchor)
                         {
                             // 检测图片类型：嵌入单元格 vs 悬浮图片
                             bool isEmbeddedInCell = (anchor.AnchorType == 0 && anchor.Col1 == anchor.Col2 && anchor.Row1 == anchor.Row2);
-                            bool isFloating = !isEmbeddedInCell;
-                            
+
                             // 获取图片在Excel中的实际显示尺寸
                             // Excel中的图片尺寸可以通过锚点的dx1, dy1, dx2, dy2计算
-                            float imageWidth = Math.Abs(anchor.Dx2 - anchor.Dx1) / 9525f; // EMU转换为像素
-                            float imageHeight = Math.Abs(anchor.Dy2 - anchor.Dy1) / 9525f; // EMU转换为像素
-                            
+                            float imageWidth = Math.Abs(anchor.Dx2 - anchor.Dx1) / Units.EMU_PER_PIXEL;
+                            float imageHeight = Math.Abs(anchor.Dy2 - anchor.Dy1) / Units.EMU_PER_PIXEL;
+
                             // 如果计算出的尺寸不合理，使用默认值
                             if (imageWidth <= 0 || imageHeight <= 0)
                             {
                                 imageWidth = 200;
                                 imageHeight = 150;
                             }
-                            
+
                             // 计算图片的实际像素位置
                             int adjustedRow = anchor.Row1;
                             int adjustedCol = anchor.Col1;
-                            
-                            templateData.Images.Add(new ExcelImage {
+
+                            templateData.Images.Add(new ExcelImage
+                            {
                                 Data = picture.PictureData.Data,
                                 Row = adjustedRow,
                                 Column = adjustedCol,
                                 IsEmbedded = isEmbeddedInCell,
-                                Width = imageWidth,
-                                Height = imageHeight
+                                Width = PixelsToPoints(imageWidth),
+                                Height = PixelsToPoints(imageHeight),
+                                OffsetX = PixelsToPoints(anchor.Dx1 / Units.EMU_PER_PIXEL),
+                                OffsetY = PixelsToPoints(anchor.Dy1 / Units.EMU_PER_PIXEL)
                             });
                         }
                     }
@@ -85,7 +88,7 @@ namespace ExcelToPdfConverter.Core
             }
         }
 
-        private void ParseColumnWidths(ISheet sheet, TemplateData templateData)
+        private static void ParseColumnWidths(ISheet sheet, TemplateData templateData)
         {
             int maxCols = 0;
             for (int i = 0; i <= Math.Min(sheet.LastRowNum, 50); i++)
@@ -97,12 +100,38 @@ namespace ExcelToPdfConverter.Core
             for (int i = 0; i < maxCols; i++)
             {
                 // 改用像素单位，这对于等比缩放计算更精确
-                float width = (float)sheet.GetColumnWidthInPixels(i); 
-                templateData.ColumnWidths.Add(width > 0 ? width : 50f);
+                float width = (float)sheet.GetColumnWidthInPixels(i);
+                float widthPoints = PixelsToPoints(width);
+                templateData.ColumnWidths.Add(widthPoints > 0 ? widthPoints : PixelsToPoints(50f));
             }
         }
 
-        private void ParseCells(ISheet sheet, TemplateData templateData)
+        private static void ParseRowHeights(ISheet sheet, TemplateData templateData)
+        {
+            int rowCount = sheet.LastRowNum + 1;
+            float defaultHeight = sheet.DefaultRowHeightInPoints;
+            if (defaultHeight <= 0)
+                defaultHeight = 12f;
+
+            for (int i = 0; i < rowCount; i++)
+            {
+                var row = sheet.GetRow(i);
+                float height = row?.HeightInPoints > 0
+                    ? row.HeightInPoints
+                    : defaultHeight;
+
+                templateData.RowHeights.Add(height);
+            }
+        }
+
+        private static float PixelsToPoints(float pixels)
+        {
+            // return pixels * 72f / 96f;
+            return pixels * Units.POINT_DPI / Units.PIXEL_DPI;
+
+        }
+
+        private static void ParseCells(ISheet sheet, TemplateData templateData)
         {
             int rowCount = sheet.LastRowNum + 1;
             
@@ -130,7 +159,7 @@ namespace ExcelToPdfConverter.Core
             }
         }
 
-        private string GetCellText(ICell cell)
+        private static string GetCellText(ICell cell)
         {
             return cell.CellType switch {
                 CellType.String => cell.StringCellValue ?? string.Empty,
@@ -141,7 +170,7 @@ namespace ExcelToPdfConverter.Core
             };
         }
 
-        public CellStyle ExtractCellStyle(ICell cell)
+        public static CellStyle ExtractCellStyle(ICell cell)
         {
             var style = new CellStyle();
             ICellStyle cellStyle = cell.CellStyle;
@@ -159,7 +188,7 @@ namespace ExcelToPdfConverter.Core
         }
 
 
-        private void ParseMergedRegions(ISheet sheet, TemplateData templateData)
+        private static void ParseMergedRegions(ISheet sheet, TemplateData templateData)
         {
             for (int i = 0; i < sheet.NumMergedRegions; i++)
             {

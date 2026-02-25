@@ -1,22 +1,25 @@
-using System;
 using System.Drawing;
 
 namespace ExcelToPdfConverter.Core.Models
 {
     public class CellStyle
     {
-        public BorderStyle BorderTop { get; set; } = BorderStyle.None;
-        public BorderStyle BorderBottom { get; set; } = BorderStyle.None;
-        public BorderStyle BorderLeft { get; set; } = BorderStyle.None;
-        public BorderStyle BorderRight { get; set; } = BorderStyle.None;
+        public BorderStyle BorderTop { get; set; }
+        public BorderStyle BorderBottom { get; set; }
+        public BorderStyle BorderLeft { get; set; }
+        public BorderStyle BorderRight { get; set; }
+
         public Color BackgroundColor { get; set; } = Color.Transparent;
-        public bool IsBold { get; set; } = false;
-        public bool IsItalic { get; set; } = false;
-        public bool IsUnderline { get; set; } = false;
+
+        public bool IsBold { get; set; }
+        public bool IsItalic { get; set; }
+        public bool IsUnderline { get; set; }
+
         public int FontSize { get; set; } = 10;
-        public string FontFamily { get; set; } = "Arial";
-        public HorizontalAlignment HorizontalAlignment { get; set; } = HorizontalAlignment.Left;
-        public VerticalAlignment VerticalAlignment { get; set; } = VerticalAlignment.Middle;
+        public string FontFamily { get; set; } = "SimSun";
+
+        public HorizontalAlignment HorizontalAlignment { get; set; }
+        public VerticalAlignment VerticalAlignment { get; set; }
     }
 
     public enum BorderStyle

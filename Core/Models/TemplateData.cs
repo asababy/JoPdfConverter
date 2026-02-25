@@ -1,14 +1,14 @@
-using System;
 using System.Collections.Generic;
 
 namespace ExcelToPdfConverter.Core.Models
 {
     public class TemplateData
     {
-        public List<List<CellData>> Cells { get; set; } = new List<List<CellData>>();
-        public List<MergedRegion> MergedRegions { get; set; } = new List<MergedRegion>();
-        public List<float> ColumnWidths { get; set; } = new List<float>();
-        public List<ExcelImage> Images { get; set; } = new List<ExcelImage>(); // 用于存储 Logo
+        public List<List<CellData>> Cells { get; set; } = new();
+        public List<MergedRegion> MergedRegions { get; set; } = new();
+        public List<float> ColumnWidths { get; set; } = new();
+        public List<float> RowHeights { get; set; } = new();
+        public List<ExcelImage> Images { get; set; } = new();
     }
 
     public class ExcelImage
@@ -16,15 +16,20 @@ namespace ExcelToPdfConverter.Core.Models
         public byte[]? Data { get; set; }
         public int Row { get; set; }
         public int Column { get; set; }
-        public bool IsEmbedded { get; set; } = false; // true=嵌入单元格, false=悬浮图片
-        public float Width { get; set; } = 0; // 图片原始宽度
-        public float Height { get; set; } = 0; // 图片原始高度
+
+        public bool IsEmbedded { get; set; }
+
+        public float Width { get; set; }
+        public float Height { get; set; }
+
+        public float OffsetX { get; set; }
+        public float OffsetY { get; set; }
     }
 
     public class CellData
     {
-        public string Text { get; set; } = string.Empty;
-        public CellStyle Style { get; set; } = new CellStyle();
+        public string Text { get; set; } = "";
+        public CellStyle Style { get; set; } = new();
     }
 
     public class MergedRegion

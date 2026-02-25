@@ -1,178 +1,396 @@
+using ExcelToPdfConverter.Core.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using ExcelToPdfConverter.Core.Models;
 
 namespace ExcelToPdfConverter.Core
 {
     public class PdfGenerator
     {
+        private const float DefaultRowHeight = 12f;
+
         static PdfGenerator()
         {
-            // 设置社区版许可证，防止运行警告
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
-        public string GeneratePdf(TemplateData templateData)
+        public string GeneratePdf(TemplateData data, PdfLayoutOptions? options = null)
         {
-            using var stream = new MemoryStream();
-            
-            Document.Create(container =>
+            using var ms = new MemoryStream();
+
+            var contentSize = GetContentSize(data);
+            var layout = options ?? PdfLayoutOptions.Default;
+            var pageSize = ResolvePageSize(layout, contentSize);
+
+            Document.Create(doc =>
             {
-                container.Page(page =>
+                doc.Page(page =>
                 {
-                    // 1. 设置页面基础属性
-                    page.Margin(30);
-                    // 绝大多数多列 Excel 报表建议使用 A4 横向
-                    page.Size(PageSizes.A4.Landscape());
+                    page.Margin(0);
+                    page.Size(pageSize);
 
-                    page.Content().Column(column =>
-                {
-                    // 1. 渲染悬浮图片（在表格上方）
-                    var floatingImages = templateData.Images.Where(img => !img.IsEmbedded).ToList();
-                    if (floatingImages.Any())
+                    page.Content().Element(container =>
                     {
-                        foreach (var image in floatingImages)
+                        var content = container;
+
+                        if (layout.CenterContent)
+                            content = content.AlignCenter();    // 左右居中
+
+                        if (layout.MarginLeft > 0) content = content.PaddingLeft(layout.MarginLeft);
+                        if (layout.MarginRight > 0) content = content.PaddingRight(layout.MarginRight);
+                        if (layout.MarginTop > 0) content = content.PaddingTop(layout.MarginTop);
+                        if (layout.MarginBottom > 0) content = content.PaddingBottom(layout.MarginBottom);
+
+                        content.Layers(layers =>
                         {
-                            if (image.Data != null && image.Data.Length > 0)
+                            layers.PrimaryLayer().Element(container =>
                             {
-                                // 尝试根据原始图片尺寸进行缩放，而不是固定尺寸
-                                // 假设我们希望图片最大宽度为200，最大高度为150
-                                float targetWidth = 200;
-                                float targetHeight = 150;
-                                float scale = 1f;
-
-                                if (image.Width > 0 && image.Height > 0)
+                                container.Table(table =>
                                 {
-                                    scale = Math.Min(targetWidth / image.Width, targetHeight / image.Height);
-                                }
+                                    // 根据页面大小自动计算合适的表格宽度
+                                    float pageWidth = pageSize.Width;
+                                    float maxTableWidth = pageWidth * 0.92f; // 页面宽度的90%
+                                    float totalWidth = data.ColumnWidths.Sum();
+                                    float scaleFactor = totalWidth > maxTableWidth ? maxTableWidth / totalWidth : 1f;
+                                    int cols = data.ColumnWidths.Count;
+                                    
+                                    table.ColumnsDefinition(c =>
+                                    {
+                                        foreach (var w in data.ColumnWidths)
+                                            c.ConstantColumn(w * scaleFactor);
+                                    });
 
-                                column.Item()
-                                    .AlignLeft() // 尝试左对齐
-                                    .AlignTop() // 尝试顶对齐
-                                    .Width(image.Width * scale) // 根据缩放后的宽度
-                                    .Height(image.Height * scale) // 根据缩放后的高度
-                                    .Image(image.Data);
-                            }
-                        }
-                    }
+                                    for (int r = 0; r < data.Cells.Count; r++)
+                                    {
+                                        var row = data.Cells[r];
 
-                    // 2. 渲染表格
-                    column.Item().Table(table =>
-                    {
-                        // 2. 动态定义列宽（核心：不再写死，而是使用从 Excel 解析到的宽度比例）
-                        int columnCount = GetMaxColumnCount(templateData);
-                        table.ColumnsDefinition(columns =>
-                        {
-                            for (int i = 0; i < columnCount; i++)
+                                        for (int c = 0; c < cols; c++)
+                                        {
+                                            if (IsMergedSkip(data, r, c))
+                                                continue;
+
+                                            var cell = row[c];
+
+                                            var region = data.MergedRegions
+                                                .FirstOrDefault(x =>
+                                                x.StartRow == r &&
+                                                x.StartColumn == c);
+
+                                            var td = table.Cell();
+
+                                            float height = Math.Max(GetRowHeight(data, r), 1f);
+                                            bool? top = null;
+                                            bool? right = null;
+                                            bool? bottom = null;
+                                            bool? left = null;
+
+                                            if (region != null)
+                                            {
+                                                int startCol = Math.Max(0, region.StartColumn);
+                                                int endCol = Math.Min(region.EndColumn, data.ColumnWidths.Count - 1);
+                                                int startRow = Math.Max(0, region.StartRow);
+                                                int endRow = Math.Min(region.EndRow, data.RowHeights.Count - 1);
+
+                                                int colSpan = Math.Max(1, endCol - startCol + 1);
+                                                int rowSpan = Math.Max(1, endRow - startRow + 1);
+
+                                                td.ColumnSpan((uint)colSpan);
+                                                td.RowSpan((uint)rowSpan);
+
+                                                height = Math.Max(GetRowSpanHeight(data, startRow, endRow), 1f);
+                                                top = HasTopBorder(data, startRow, startCol, endCol);
+                                                bottom = HasBottomBorder(data, endRow, startCol, endCol);
+                                                left = HasLeftBorder(data, startCol, startRow, endRow);
+                                                right = HasRightBorder(data, endCol, startRow, endRow);
+                                            }
+
+                                            td.Height(height)
+                                              .ScaleToFit()
+                                              .Element(e =>
+                                              {
+                                                  e.ApplyCellStyle(cell.Style, top, right, bottom, left)
+                                                   .Text(cell.Text)
+                                                   .FontSize(cell.Style.FontSize)
+                                                   .FontFamily(cell.Style.FontFamily);
+                                              });
+                                        }
+                                    }
+                                });
+                            });
+
+                            layers.Layer().Element(layer =>
                             {
-                                if (templateData.ColumnWidths != null && i < templateData.ColumnWidths.Count)
+                                foreach (var img in data.Images.Where(i => i.IsEmbedded))
                                 {
-                                    // 使用 Excel 原始列宽作为权重
-                                    columns.RelativeColumn(templateData.ColumnWidths[i]);
+                                    if (img.Data == null)
+                                        continue;
+
+                                    layer.TranslateX(GetX(data, img))
+                                         .TranslateY(GetY(data, img))
+                                         .Width(img.Width)
+                                         .Height(img.Height)
+                                         .Image(img.Data);
                                 }
-                                else
+                            });
+
+                            layers.Layer().Element(layer =>
+                            {
+                                foreach (var img in data.Images.Where(i => !i.IsEmbedded))
                                 {
-                                    columns.RelativeColumn(1);
+                                    if (img.Data == null)
+                                        continue;
+
+                                    layer.TranslateX(GetX(data, img))
+                                         .TranslateY(GetY(data, img))
+                                         .Width(img.Width)
+                                         .Height(img.Height)
+                                         .Image(img.Data);
                                 }
-                            }
+                            });
                         });
+                    });
 
-                        // 3. 逐行渲染逻辑
-                        for (int currentRowIndex = 0; currentRowIndex < templateData.Cells.Count; currentRowIndex++)
-                        {
-                            // 直接渲染每一行
-                            RenderSingleRow(table, templateData, currentRowIndex);
-                        }
-                    });
-                    });
+                    if (layout.ShowPageNumbers)
+                    {
+                        page.Footer()
+                            .PaddingBottom(7)
+                            .Element(footer =>
+                            {
+                                footer.AlignCenter()
+                                      .Text(text =>
+                                      {
+                                          text.Span("Page ").FontSize(8).FontColor(Colors.Grey.Lighten1);
+                                          text.CurrentPageNumber().FontSize(8).FontColor(Colors.Grey.Lighten1);
+                                          text.Span(" of ").FontSize(8).FontColor(Colors.Grey.Lighten1);
+                                          text.TotalPages().FontSize(8).FontColor(Colors.Grey.Lighten1);
+                                      });
+                            });
+                    }
                 });
-            }).GeneratePdf(stream);
-            
-            return Convert.ToBase64String(stream.ToArray());
+            }).GeneratePdf(ms);
+
+            return System.Convert.ToBase64String(ms.ToArray());
         }
 
-        /// <summary>
-        /// 渲染单行内容，处理合并单元格和样式映射
-        /// </summary>
-        private void RenderSingleRow(TableDescriptor table, TemplateData templateData, int rowIndex)
+        bool IsMergedSkip(TemplateData d, int r, int c)
         {
-            var rowCells = templateData.Cells[rowIndex];
+            return d.MergedRegions.Any(m =>
+                r >= m.StartRow &&
+                r <= m.EndRow &&
+                c >= m.StartColumn &&
+                c <= m.EndColumn &&
+                !(r == m.StartRow && c == m.StartColumn));
+        }
 
-            for (int colIndex = 0; colIndex < rowCells.Count; colIndex++)
+        float GetX(TemplateData d, ExcelImage img)
+        {
+            float x = 0;
+            int columnsToSum = Math.Min(Math.Max(img.Column, 0), d.ColumnWidths.Count);
+            for (int i = 0; i < columnsToSum; i++)
+                x += d.ColumnWidths[i];
+
+            return x + img.OffsetX;
+        }
+
+        float GetY(TemplateData d, ExcelImage img)
+        {
+            float y = 0;
+            int rowsToSum = Math.Min(Math.Max(img.Row, 0), d.RowHeights.Count);
+            for (int i = 0; i < rowsToSum; i++)
+                y += d.RowHeights[i];
+
+            return y + img.OffsetY;
+        }
+
+        float GetRowHeight(TemplateData d, int r)
+        {
+            if (r >= 0 && r < d.RowHeights.Count)
+                return d.RowHeights[r];
+
+            return DefaultRowHeight;
+        }
+
+        float GetRowSpanHeight(TemplateData d, int startRow, int endRow)
+        {
+            if (d.RowHeights.Count == 0)
+                return DefaultRowHeight;
+
+            int safeStart = Math.Max(0, startRow);
+            int safeEnd = Math.Min(endRow, d.RowHeights.Count - 1);
+            if (safeEnd < safeStart)
+                return DefaultRowHeight;
+
+            float total = 0;
+            for (int i = safeStart; i <= safeEnd; i++)
+                total += d.RowHeights[i];
+
+            return total > 0 ? total : DefaultRowHeight;
+        }
+
+        CellStyle GetCellStyle(TemplateData d, int r, int c)
+        {
+            if (r < 0 || r >= d.Cells.Count)
+                return new CellStyle();
+
+            var row = d.Cells[r];
+            if (c < 0 || c >= row.Count)
+                return new CellStyle();
+
+            return row[c].Style;
+        }
+
+        bool HasTopBorder(TemplateData d, int row, int startCol, int endCol)
+        {
+            if (endCol < startCol)
+                return false;
+
+            for (int c = startCol; c <= endCol; c++)
             {
-                // 【关键修复】如果是合并单元格区域内的非起始单元格，必须跳过，否则会挤乱布局
-                if (IsPartOfMergedRegionButNotStart(templateData, rowIndex, colIndex)) continue;
+                if (GetCellStyle(d, row, c).BorderTop != BorderStyle.None)
+                    return true;
+            }
+            return false;
+        }
 
-                var cellData = rowCells[colIndex];
-                string content = ResolveCellContent(cellData);
+        bool HasBottomBorder(TemplateData d, int row, int startCol, int endCol)
+        {
+            if (endCol < startCol)
+                return false;
 
-                var cell = table.Cell();
+            for (int c = startCol; c <= endCol; c++)
+            {
+                if (GetCellStyle(d, row, c).BorderBottom != BorderStyle.None)
+                    return true;
+            }
+            return false;
+        }
 
-                // 【关键修复】应用跨行跨列（这是标题居中、底部长框的关键）
-                var region = templateData.MergedRegions.FirstOrDefault(r => r.StartRow == rowIndex && r.StartColumn == colIndex);
-                if (region != null)
+        bool HasLeftBorder(TemplateData d, int col, int startRow, int endRow)
+        {
+            if (endRow < startRow)
+                return false;
+
+            for (int r = startRow; r <= endRow; r++)
+            {
+                if (GetCellStyle(d, r, col).BorderLeft != BorderStyle.None)
+                    return true;
+            }
+            return false;
+        }
+
+        bool HasRightBorder(TemplateData d, int col, int startRow, int endRow)
+        {
+            if (endRow < startRow)
+                return false;
+
+            for (int r = startRow; r <= endRow; r++)
+            {
+                if (GetCellStyle(d, r, col).BorderRight != BorderStyle.None)
+                    return true;
+            }
+            return false;
+        }
+
+        (float Width, float Height) GetContentSize(TemplateData d)
+        {
+            float tableWidth = d.ColumnWidths.Sum();
+            float tableHeight = d.RowHeights.Sum();
+
+            float maxRight = tableWidth;
+            float maxBottom = tableHeight;
+
+            foreach (var img in d.Images)
+            {
+                float x = GetX(d, img);
+                float y = GetY(d, img);
+                maxRight = Math.Max(maxRight, x + img.Width);
+                maxBottom = Math.Max(maxBottom, y + img.Height);
+            }
+
+            // 修复：只有当内容确实为空时才使用默认A4尺寸
+            // 否则使用实际内容尺寸，确保ContentSize模式下不会分页
+            float width = maxRight > 0 ? maxRight : 100; // 使用较小的默认值
+            float height = maxBottom > 0 ? maxBottom : 100; // 使用较小的默认值
+
+            return (width, height);
+        }
+
+        PageSize ResolvePageSize(PdfLayoutOptions options, (float Width, float Height) contentSize)
+        {
+            if (options.PageMode == PdfPageMode.ContentSize)
+            {
+                // --- ContentSize 模式：必须确保页面比内容大 ---
+                
+                // 1. 基础宽高累加
+                float width = contentSize.Width + options.MarginLeft + options.MarginRight;
+                float height = contentSize.Height + options.MarginTop + options.MarginBottom;
+
+                // 2. 关键：区分组件占位
+                // 如果开启了页脚，必须额外预留约 25-30pt，否则 Table 尾部会因避让页脚而分页
+                if (options.ShowPageNumbers)
                 {
-                    uint colSpan = (uint)(region.EndColumn - region.StartColumn + 1);
-                    uint rowSpan = (uint)(region.EndRow - region.StartRow + 1);
-                    
-                    if (colSpan > 1) cell.ColumnSpan(colSpan);
-                    if (rowSpan > 1) cell.RowSpan(rowSpan);
+                    height += 30f; 
                 }
 
-                // 检查该位置是否有嵌入的图片（扩大搜索范围）
-                var embeddedImages = templateData.Images.Where(img => img.IsEmbedded).ToList();
-                var image = embeddedImages.FirstOrDefault(img => 
-                    (img.Row == rowIndex && img.Column == colIndex) ||  // 精确匹配
-                    (img.Row == rowIndex && img.Column == colIndex + 1) ||  // 可能的列偏移
-                    (img.Row == rowIndex && img.Column == colIndex - 1));   // 可能的列偏移
-                
-                // 调试信息：只在找到图片时输出
-                cell.Element(container =>
+                // 3. 容错 Buffer
+                // 增加 10pt 的安全高度，解决因边框微调或舍入误差导致的强制分页
+                return new PageSize(width + 5f, height + 10f);
+            }
+            else
+            {
+                // --- Fixed 模式：严格遵循纸张标准 ---
+                var baseSize = options.PageSizeName switch
                 {
-                    if (image != null && image.Data != null)
-                    {
-                        // 渲染图片
-                        container.ApplyCellStylesAndImage(image.Data, cellData.Style);
-                    }
-                    else
-                    {
-                        // 渲染文本
-                        container.ApplyCellStylesAndText(content, cellData.Style);
-                    }
-                });
+                    PdfPageSizeName.A3 => PageSizes.A3,
+                    PdfPageSizeName.A5 => PageSizes.A5,
+                    PdfPageSizeName.Letter => PageSizes.Letter,
+                    _ => PageSizes.A4
+                };
+
+                return options.Orientation == PdfOrientation.Landscape
+                    ? new PageSize(baseSize.Height, baseSize.Width)
+                    : baseSize;
             }
         }
+    }
 
-        /// <summary>
-        /// 直接返回单元格原始文本内容
-        /// </summary>
-        private string ResolveCellContent(CellData cell)
-        {
-            return cell.Text ?? "";
-        }
+    public enum PdfPageMode
+    {
+        ContentSize,
+        Fixed
+    }
 
-        /// <summary>
-        /// 检查指定单元格是否属于合并区域且不是合并的起始点
-        /// </summary>
-        private bool IsPartOfMergedRegionButNotStart(TemplateData data, int r, int c)
-        {
-            return data.MergedRegions.Any(region => 
-                r >= region.StartRow && r <= region.EndRow && 
-                c >= region.StartColumn && c <= region.EndColumn && 
-                !(r == region.StartRow && c == region.StartColumn));
-        }
+    public enum PdfOrientation
+    {
+        Portrait,
+        Landscape
+    }
 
-        /// <summary>
-        /// 获取模板中最大的列数，用于定义表格结构
-        /// </summary>
-        private int GetMaxColumnCount(TemplateData templateData)
-        {
-            return templateData.Cells.Any() ? templateData.Cells.Max(r => r.Count) : 1;
-        }
+    public enum PdfPageSizeName
+    {
+        A4,
+        A3,
+        A5,
+        Letter
+    }
+
+    public class PdfLayoutOptions
+    {
+        public static PdfLayoutOptions Default { get; } = new PdfLayoutOptions();
+
+        public PdfPageMode PageMode { get; set; } = PdfPageMode.ContentSize;
+        public PdfPageSizeName PageSizeName { get; set; } = PdfPageSizeName.A4;
+        public PdfOrientation Orientation { get; set; } = PdfOrientation.Landscape;
+
+        public float MarginTop { get; set; } = 18f;
+        public float MarginBottom { get; set; } = 18f;
+        public float MarginLeft { get; set; } = 0f;
+        public float MarginRight { get; set; } = 0f;
+
+        public bool CenterContent { get; set; } = true;
+        public bool ShowPageNumbers { get; set; } = true;
     }
 }
