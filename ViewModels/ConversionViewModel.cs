@@ -5,12 +5,15 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using Microsoft.Win32;
 using ExcelToPdfConverter.Core;
 using ExcelToPdfConverter.Core.Models;
 using ExcelToPdfConverter.Services;
+using Serilog;
 
 namespace ExcelToPdfConverter.ViewModels
 {
@@ -36,7 +39,20 @@ namespace ExcelToPdfConverter.ViewModels
         private float _marginLeft = 5f;
         private float _marginRight = 5f;
 
+        private int? _headerStartRow;
+        private int? _headerEndRow;
+        private int? _footerStartRow;
+        private int? _footerEndRow;
+
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>
+        /// 毫米转换为点（QuestPDF使用点作为单位）
+        /// </summary>
+        private static float MmToPoints(float mm)
+        {
+            return mm * (72f / 25.4f);  // 1mm = 2.835pt
+        }
 
         public ICommand SelectBatchFilesCommand { get; }
         public ICommand GenerateBatchPdfCommand { get; }
@@ -142,6 +158,46 @@ namespace ExcelToPdfConverter.ViewModels
             set
             {
                 _pageSizeName = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public int? HeaderStartRow
+        {
+            get => _headerStartRow;
+            set
+            {
+                _headerStartRow = value == 0 ? null : value;
+                OnPropertyChanged();
+            }
+        }
+
+        public int? HeaderEndRow
+        {
+            get => _headerEndRow;
+            set
+            {
+                _headerEndRow = value == 0 ? null : value;
+                OnPropertyChanged();
+            }
+        }
+
+        public int? FooterStartRow
+        {
+            get => _footerStartRow;
+            set
+            {
+                _footerStartRow = value == 0 ? null : value;
+                OnPropertyChanged();
+            }
+        }
+
+        public int? FooterEndRow
+        {
+            get => _footerEndRow;
+            set
+            {
+                _footerEndRow = value == 0 ? null : value;
                 OnPropertyChanged();
             }
         }
@@ -340,6 +396,8 @@ namespace ExcelToPdfConverter.ViewModels
         {
             try
             {
+                Log.Debug("开始批量PDF生成，文件数量: {Count}", BatchItems.Count);
+                
                 IsGenerating = true;
                 OverallProgress = 0;
                 CompletedCount = 0;
@@ -365,105 +423,141 @@ namespace ExcelToPdfConverter.ViewModels
                 // 使用Task.Run将CPU密集型操作放到后台线程
                 await Task.Run(async () =>
                 {
-                    for (int i = 0; i < BatchItems.Count; i++)
+                    try
                     {
-                        // 检查是否已取消
-                        _cancellationTokenSource.Token.ThrowIfCancellationRequested();
-                        
-                        var item = BatchItems[i];
-                        
-                        // 在UI线程更新状态
-                        Application.Current.Dispatcher.Invoke(() =>
+                        for (int i = 0; i < BatchItems.Count; i++)
                         {
-                            item.Status = ConversionStatus.Processing;
-                            item.StartTime = DateTime.Now;
-                            item.Progress = 0;
-                        });
-
-                        // 更新单个文件进度
-                        var fileProgress = new Progress<double>(value =>
-                        {
-                            // 在UI线程更新进度
+                            // 检查是否已取消
+                            _cancellationTokenSource.Token.ThrowIfCancellationRequested();
+                            
+                            var item = BatchItems[i];
+                            
+                            // 在UI线程更新状态
                             Application.Current.Dispatcher.Invoke(() =>
                             {
-                                item.Progress = value;
-                                // 计算总体进度
-                                double overallValue = (i + value / 100.0) / TotalCount * 100;
-                                progress.Report(overallValue);
+                                item.Status = ConversionStatus.Processing;
+                                item.StartTime = DateTime.Now;
+                                item.Progress = 0;
                             });
-                        });
 
-                        // 在UI线程更新状态消息
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            StatusMessage = $"正在处理 ({i + 1}/{TotalCount}): {item.FileName}";
-                        });
-
-                        try
-                        {
-                            // 在后台线程执行耗时操作
-                            byte[] excelBytes = await File.ReadAllBytesAsync(item.FilePath, _cancellationTokenSource.Token);
-                            await UpdateProgress(fileProgress, 30);
-
-                            // 使用JoPdfService进行转换
-                            var layout = new PdfLayoutOptions
+                            // 更新单个文件进度
+                            var fileProgress = new Progress<double>(value =>
                             {
-                                PageMode = _pageMode,                    
-                                Orientation = _orientation,
-                                // 只有在Fixed模式下才设置PageSizeName
-                                PageSizeName = _pageMode == PdfPageMode.Fixed ? _pageSizeName : PdfPageSizeName.A4,
-                                MarginTop = _marginTop,
-                                MarginBottom = _marginBottom,
-                                MarginLeft = _marginLeft,
-                                MarginRight = _marginRight,
-                                CenterContent = _centerContent,
-                                ShowPageNumbers = _showPageNumbers
-                            };
-
-                            // 使用JoPdfService获取PDF Base64
-                            string pdfBase64 = JoPdfService.ConvertExcelToPdfBase64(excelBytes, layout);
-                            await UpdateProgress(fileProgress, 90);
-
-                            // 生成PDF文件名
-                            string excelFileName = Path.GetFileNameWithoutExtension(item.FilePath);
-                            string pdfFileName = $"{excelFileName}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
-                            string pdfFilePath = Path.Combine(OutputFolderPath, pdfFileName);
-
-                            // 保存PDF文件
-                            byte[] pdfBytes = Convert.FromBase64String(pdfBase64);
-                            await File.WriteAllBytesAsync(pdfFilePath, pdfBytes, _cancellationTokenSource.Token);
-                            await UpdateProgress(fileProgress, 100);
-
-                            // 在UI线程更新完成状态
-                            Application.Current.Dispatcher.Invoke(() =>
-                            {
-                                item.Status = ConversionStatus.Completed;
-                                item.Progress = 100; // 确保进度显示满格
-                                item.OutputPath = pdfFilePath;
-                                item.EndTime = DateTime.Now;
-                                CompletedCount++;
+                                // 在UI线程更新进度
+                                Application.Current.Dispatcher.Invoke(() =>
+                                {
+                                    item.Progress = value;
+                                    // 计算总体进度
+                                    double overallValue = (i + value / 100.0) / TotalCount * 100;
+                                    progress.Report(overallValue);
+                                });
                             });
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            // 操作被取消，跳出循环
-                            break;
-                        }
-                        catch (Exception ex)
-                        {
-                            // 在UI线程更新错误状态
+
+                            // 在UI线程更新状态消息
                             Application.Current.Dispatcher.Invoke(() =>
                             {
-                                item.Status = ConversionStatus.Failed;
-                                item.Progress = item.Progress > 0 ? item.Progress : 0; // 保持当前进度或设为0
-                                item.ErrorMessage = ex.Message;
-                                item.EndTime = DateTime.Now;
-                                CompletedCount++;
+                                StatusMessage = $"正在处理 ({i + 1}/{TotalCount}): {item.FileName}";
+                            });
+
+                            try
+                            {
+                                // 在后台线程执行耗时操作
+                                byte[] excelBytes = await File.ReadAllBytesAsync(item.FilePath, _cancellationTokenSource.Token);
+                                await UpdateProgress(fileProgress, 30);
+
+                                // 使用JoPdfService进行转换
+                                var layout = new PdfLayoutOptions
+                                {
+                                    PageMode = _pageMode,                    
+                                    Orientation = _orientation,
+                                    // ContentSize模式下使用默认值，但PdfGenerator会忽略它
+                                    PageSizeName = _pageSizeName,
+                                    // 将毫米转换为点（QuestPDF使用点作为单位）
+                                    MarginTop = MmToPoints(_marginTop),
+                                    MarginBottom = MmToPoints(_marginBottom),
+                                    MarginLeft = MmToPoints(_marginLeft),
+                                    MarginRight = MmToPoints(_marginRight),
+                                    CenterContent = _centerContent,
+                                    ShowPageNumbers = _showPageNumbers,
+                                    HeaderStartRow = _headerStartRow,
+                                    HeaderEndRow = _headerEndRow,
+                                    FooterStartRow = _footerStartRow,
+                                    FooterEndRow = _footerEndRow
+                                };
+
+                                Log.Debug("开始转换文件 {FileName}，布局参数: PageMode={PageMode}, Orientation={Orientation}, PageSize={PageSize}, " +
+                                         "Margins=({MarginTop:F1},{MarginBottom:F1},{MarginLeft:F1},{MarginRight:F1}), " +
+                                         "CenterContent={CenterContent}, ShowPageNumbers={ShowPageNumbers}, " +
+                                         "Header=({HeaderStartRow}-{HeaderEndRow}), Footer=({FooterStartRow}-{FooterEndRow})", 
+                                         item.FileName, layout.PageMode, layout.Orientation, layout.PageSizeName,
+                                         layout.MarginTop, layout.MarginBottom, layout.MarginLeft, layout.MarginRight,
+                                         layout.CenterContent, layout.ShowPageNumbers,
+                                         layout.HeaderStartRow, layout.HeaderEndRow,
+                                         layout.FooterStartRow, layout.FooterEndRow);
+
+                                // 使用JoPdfService获取PDF Base64
+                                string pdfBase64 = JoPdfService.ConvertExcelToPdfBase64(excelBytes, layout);
+                                await UpdateProgress(fileProgress, 90);
+
+                                // 生成PDF文件名
+                                string excelFileName = Path.GetFileNameWithoutExtension(item.FilePath);
+                                string pdfFileName = $"{excelFileName}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                                string pdfFilePath = Path.Combine(OutputFolderPath, pdfFileName);
+
+                                // 保存PDF文件
+                                byte[] pdfBytes = Convert.FromBase64String(pdfBase64);
+                                await File.WriteAllBytesAsync(pdfFilePath, pdfBytes, _cancellationTokenSource.Token);
+                                await UpdateProgress(fileProgress, 100);
+
+                                // 在UI线程更新完成状态
+                                Application.Current.Dispatcher.Invoke(() =>
+                                {
+                                    item.Status = ConversionStatus.Completed;
+                                    item.Progress = 100; // 确保进度显示满格
+                                    item.OutputPath = pdfFilePath;
+                                    item.EndTime = DateTime.Now;
+                                    CompletedCount++;
+                                });
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                // 操作被取消，跳出循环
+                                break;
+                            }
+                            catch (Exception ex)
+                            {
+                                Log.Error(ex, "处理文件 {FileName} 时发生异常，布局参数: PageMode={PageMode}, Orientation={Orientation}, PageSize={PageSize}, " +
+                                         "Margins=({MarginTop:F1},{MarginBottom:F1},{MarginLeft:F1},{MarginRight:F1}), " +
+                                         "CenterContent={CenterContent}, ShowPageNumbers={ShowPageNumbers}, " +
+                                         "Header=({HeaderStartRow}-{HeaderEndRow}), Footer=({FooterStartRow}-{FooterEndRow})", 
+                                         item.FileName, _pageMode, _orientation, _pageSizeName,
+                                         MmToPoints(_marginTop), MmToPoints(_marginBottom), MmToPoints(_marginLeft), MmToPoints(_marginRight),
+                                         _centerContent, _showPageNumbers,
+                                         _headerStartRow, _headerEndRow,
+                                         _footerStartRow, _footerEndRow);
                                 
-                                // 记录错误但继续处理其他文件
-                                StatusMessage = $"处理 {item.FileName} 时出错: {ex.Message}";
-                            });
+                                // 在UI线程更新错误状态
+                                Application.Current.Dispatcher.Invoke(() =>
+                                {
+                                    item.Status = ConversionStatus.Failed;
+                                    item.Progress = item.Progress > 0 ? item.Progress : 0; // 保持当前进度或设为0
+                                    item.ErrorMessage = ex.Message;
+                                    item.EndTime = DateTime.Now;
+                                    CompletedCount++;
+                                    
+                                    // 记录错误但继续处理其他文件
+                                    StatusMessage = $"处理 {item.FileName} 时出错: {ex.Message}";
+                                });
+                            }
                         }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error(ex, "批量转换Task.Run内部发生未捕获异常");
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            StatusMessage = $"批量转换内部错误: {ex.Message}";
+                        });
                     }
                 }, _cancellationTokenSource.Token);
 
@@ -487,6 +581,7 @@ namespace ExcelToPdfConverter.ViewModels
             }
             catch (Exception ex)
             {
+                Log.Error(ex, "批量转换出错");
                 StatusMessage = $"批量转换出错: {ex.Message}";
                 MessageBox.Show($"批量转换过程中发生错误: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }

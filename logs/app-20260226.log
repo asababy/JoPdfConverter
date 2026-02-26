@@ -1,0 +1,201 @@
+2026-02-26 16:57:40.402 +08:00 [INF] 应用程序启动
+2026-02-26 16:57:40.438 +08:00 [DBG] 日志路径: D:\Source\BackEnd\ExcelToPdfConverter\logs\app-.log
+2026-02-26 16:57:40.438 +08:00 [DBG] 项目目录: D:\Source\BackEnd\ExcelToPdfConverter
+2026-02-26 16:57:40.438 +08:00 [DBG] 运行目录: D:\Source\BackEnd\ExcelToPdfConverter\bin\Debug\net9.0-windows\
+2026-02-26 16:57:40.438 +08:00 [INF] 这是一条测试日志信息
+2026-02-26 16:57:58.313 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 16:57:58.433 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=true, Header=(12-13), Footer=(null-null)
+2026-02-26 16:57:58.437 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 16:57:58.757 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 16:57:58.761 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 16:57:58.834 +08:00 [ERR] PDF生成失败，布局模式: "Fixed"
+QuestPDF.Drawing.Exceptions.DocumentComposeException: You should not assign multiple child elements to a single-child container. This may happen when a container variable is used outside of its scope/closure OR the container is used in multiple fluent API chains OR the container is used incorrectly in a loop. This exception is thrown to help you detect that some part of the code is overriding fragments of the document layout with a new content - essentially destroying existing content.
+   at QuestPDF.Fluent.ElementExtensions.Element[T](IContainer element, T child)
+   at QuestPDF.Fluent.TableExtensions.Table(IContainer element, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__5(IContainer container) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 108
+   at QuestPDF.Fluent.ElementExtensions.Element(IContainer parent, Action`1 handler, String handlerName, String parentName, String sourceFilePath, Int32 sourceLineNumber)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__4(LayersDescriptor layers) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 104
+   at QuestPDF.Fluent.LayerExtensions.Layers(IContainer element, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__2(IContainer container) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 102
+   at QuestPDF.Fluent.ElementExtensions.Element(IContainer parent, Action`1 handler, String handlerName, String parentName, String sourceFilePath, Int32 sourceLineNumber)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__1(PageDescriptor page) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 90
+   at QuestPDF.Fluent.PageExtensions.Page(IDocumentContainer document, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__0(IDocumentContainer doc) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 85
+   at QuestPDF.Fluent.Document.Compose(IDocumentContainer container)
+   at QuestPDF.Drawing.DocumentGenerator.ConfigureContent(IDocument document, DocumentSettings settings, SemanticTreeManager semanticTreeManager, Boolean useOriginalImages)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+2026-02-26 16:57:58.842 +08:00 [ERR] Excel转PDF Base64失败，布局模式: "Fixed"
+QuestPDF.Drawing.Exceptions.DocumentComposeException: You should not assign multiple child elements to a single-child container. This may happen when a container variable is used outside of its scope/closure OR the container is used in multiple fluent API chains OR the container is used incorrectly in a loop. This exception is thrown to help you detect that some part of the code is overriding fragments of the document layout with a new content - essentially destroying existing content.
+   at QuestPDF.Fluent.ElementExtensions.Element[T](IContainer element, T child)
+   at QuestPDF.Fluent.TableExtensions.Table(IContainer element, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__5(IContainer container) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 108
+   at QuestPDF.Fluent.ElementExtensions.Element(IContainer parent, Action`1 handler, String handlerName, String parentName, String sourceFilePath, Int32 sourceLineNumber)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__4(LayersDescriptor layers) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 104
+   at QuestPDF.Fluent.LayerExtensions.Layers(IContainer element, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__2(IContainer container) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 102
+   at QuestPDF.Fluent.ElementExtensions.Element(IContainer parent, Action`1 handler, String handlerName, String parentName, String sourceFilePath, Int32 sourceLineNumber)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__1(PageDescriptor page) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 90
+   at QuestPDF.Fluent.PageExtensions.Page(IDocumentContainer document, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__0(IDocumentContainer doc) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 85
+   at QuestPDF.Fluent.Document.Compose(IDocumentContainer container)
+   at QuestPDF.Drawing.DocumentGenerator.ConfigureContent(IDocument document, DocumentSettings settings, SemanticTreeManager semanticTreeManager, Boolean useOriginalImages)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+   at ExcelToPdfConverter.Services.JoPdfService.ConvertExcelToPdfBase64(Byte[] excelBytes, PdfLayoutOptions layout) in D:\Source\BackEnd\ExcelToPdfConverter\Services\JoPdfService.cs:line 170
+2026-02-26 16:57:58.842 +08:00 [ERR] 处理文件 COA_Z26013103_260223151549.xlsx 时发生异常，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=true, Header=(12-13), Footer=(null-null)
+QuestPDF.Drawing.Exceptions.DocumentComposeException: You should not assign multiple child elements to a single-child container. This may happen when a container variable is used outside of its scope/closure OR the container is used in multiple fluent API chains OR the container is used incorrectly in a loop. This exception is thrown to help you detect that some part of the code is overriding fragments of the document layout with a new content - essentially destroying existing content.
+   at QuestPDF.Fluent.ElementExtensions.Element[T](IContainer element, T child)
+   at QuestPDF.Fluent.TableExtensions.Table(IContainer element, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__5(IContainer container) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 108
+   at QuestPDF.Fluent.ElementExtensions.Element(IContainer parent, Action`1 handler, String handlerName, String parentName, String sourceFilePath, Int32 sourceLineNumber)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__4(LayersDescriptor layers) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 104
+   at QuestPDF.Fluent.LayerExtensions.Layers(IContainer element, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__2(IContainer container) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 102
+   at QuestPDF.Fluent.ElementExtensions.Element(IContainer parent, Action`1 handler, String handlerName, String parentName, String sourceFilePath, Int32 sourceLineNumber)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__1(PageDescriptor page) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 90
+   at QuestPDF.Fluent.PageExtensions.Page(IDocumentContainer document, Action`1 handler)
+   at ExcelToPdfConverter.Core.PdfGenerator.<>c__DisplayClass3_1.<GeneratePdf>b__0(IDocumentContainer doc) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 85
+   at QuestPDF.Fluent.Document.Compose(IDocumentContainer container)
+   at QuestPDF.Drawing.DocumentGenerator.ConfigureContent(IDocument document, DocumentSettings settings, SemanticTreeManager semanticTreeManager, Boolean useOriginalImages)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+   at ExcelToPdfConverter.Services.JoPdfService.ConvertExcelToPdfBase64(Byte[] excelBytes, PdfLayoutOptions layout) in D:\Source\BackEnd\ExcelToPdfConverter\Services\JoPdfService.cs:line 170
+   at ExcelToPdfConverter.ViewModels.ConversionViewModel.<>c__DisplayClass114_0.<<GenerateBatchPdf>b__1>d.MoveNext() in D:\Source\BackEnd\ExcelToPdfConverter\ViewModels\ConversionViewModel.cs:line 499
+2026-02-26 16:59:11.314 +08:00 [INF] 应用程序退出
+2026-02-26 16:59:34.546 +08:00 [INF] 应用程序启动
+2026-02-26 16:59:34.578 +08:00 [DBG] 日志路径: D:\Source\BackEnd\ExcelToPdfConverter\logs\app-.log
+2026-02-26 16:59:34.578 +08:00 [DBG] 项目目录: D:\Source\BackEnd\ExcelToPdfConverter
+2026-02-26 16:59:34.578 +08:00 [DBG] 运行目录: D:\Source\BackEnd\ExcelToPdfConverter\bin\Debug\net9.0-windows\
+2026-02-26 16:59:34.578 +08:00 [INF] 这是一条测试日志信息
+2026-02-26 17:00:00.549 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 17:00:00.670 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=true, Header=(12-13), Footer=(null-null)
+2026-02-26 17:00:00.675 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 17:00:00.954 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 17:00:00.958 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 17:00:02.831 +08:00 [DBG] PDF生成成功，大小: 200534 bytes
+2026-02-26 17:02:51.033 +08:00 [INF] 应用程序退出
+2026-02-26 17:03:53.027 +08:00 [INF] 应用程序启动
+2026-02-26 17:03:53.056 +08:00 [DBG] 日志路径: D:\Source\BackEnd\ExcelToPdfConverter\logs\app-.log
+2026-02-26 17:03:53.056 +08:00 [DBG] 项目目录: D:\Source\BackEnd\ExcelToPdfConverter
+2026-02-26 17:03:53.056 +08:00 [DBG] 运行目录: D:\Source\BackEnd\ExcelToPdfConverter\bin\Debug\net9.0-windows\
+2026-02-26 17:03:53.056 +08:00 [INF] 这是一条测试日志信息
+2026-02-26 17:04:00.761 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 17:04:00.879 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=false, Header=(null-null), Footer=(null-null)
+2026-02-26 17:04:00.882 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 17:04:01.166 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 17:04:01.171 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 17:04:03.377 +08:00 [DBG] PDF生成成功，大小: 175374 bytes
+2026-02-26 17:04:10.188 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 17:04:10.301 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=false, Header=(12-13), Footer=(null-null)
+2026-02-26 17:04:10.301 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 17:04:10.387 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 17:04:10.387 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 17:04:10.667 +08:00 [ERR] PDF生成失败，布局模式: "Fixed"
+QuestPDF.Drawing.Exceptions.DocumentLayoutException: The provided document content contains conflicting size constraints. For example, some elements may require more space than is available. 
+
+To further investigate the location of the root cause, please run the application with a debugger attached or set the QuestPDF.Settings.EnableDebugging flag to true. The library will generate additional debugging information such as probable code problem location and detailed layout measurement overview.
+   at QuestPDF.Drawing.DocumentGenerator.<RenderPass>g__ThrowLayoutException|12_2(<>c__DisplayClass12_0&)
+   at QuestPDF.Drawing.DocumentGenerator.RenderPass(PageContext pageContext, IDocumentCanvas canvas, ContainerElement content)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+2026-02-26 17:04:10.682 +08:00 [ERR] Excel转PDF Base64失败，布局模式: "Fixed"
+QuestPDF.Drawing.Exceptions.DocumentLayoutException: The provided document content contains conflicting size constraints. For example, some elements may require more space than is available. 
+
+To further investigate the location of the root cause, please run the application with a debugger attached or set the QuestPDF.Settings.EnableDebugging flag to true. The library will generate additional debugging information such as probable code problem location and detailed layout measurement overview.
+   at QuestPDF.Drawing.DocumentGenerator.<RenderPass>g__ThrowLayoutException|12_2(<>c__DisplayClass12_0&)
+   at QuestPDF.Drawing.DocumentGenerator.RenderPass(PageContext pageContext, IDocumentCanvas canvas, ContainerElement content)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+   at ExcelToPdfConverter.Services.JoPdfService.ConvertExcelToPdfBase64(Byte[] excelBytes, PdfLayoutOptions layout) in D:\Source\BackEnd\ExcelToPdfConverter\Services\JoPdfService.cs:line 170
+2026-02-26 17:04:10.682 +08:00 [ERR] 处理文件 COA_Z26013103_260223151549.xlsx 时发生异常，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=false, Header=(12-13), Footer=(null-null)
+QuestPDF.Drawing.Exceptions.DocumentLayoutException: The provided document content contains conflicting size constraints. For example, some elements may require more space than is available. 
+
+To further investigate the location of the root cause, please run the application with a debugger attached or set the QuestPDF.Settings.EnableDebugging flag to true. The library will generate additional debugging information such as probable code problem location and detailed layout measurement overview.
+   at QuestPDF.Drawing.DocumentGenerator.<RenderPass>g__ThrowLayoutException|12_2(<>c__DisplayClass12_0&)
+   at QuestPDF.Drawing.DocumentGenerator.RenderPass(PageContext pageContext, IDocumentCanvas canvas, ContainerElement content)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+   at ExcelToPdfConverter.Services.JoPdfService.ConvertExcelToPdfBase64(Byte[] excelBytes, PdfLayoutOptions layout) in D:\Source\BackEnd\ExcelToPdfConverter\Services\JoPdfService.cs:line 170
+   at ExcelToPdfConverter.ViewModels.ConversionViewModel.<>c__DisplayClass114_0.<<GenerateBatchPdf>b__1>d.MoveNext() in D:\Source\BackEnd\ExcelToPdfConverter\ViewModels\ConversionViewModel.cs:line 499
+2026-02-26 17:05:06.772 +08:00 [INF] 应用程序退出
+2026-02-26 17:07:13.982 +08:00 [INF] 应用程序启动
+2026-02-26 17:07:14.015 +08:00 [DBG] 日志路径: D:\Source\BackEnd\ExcelToPdfConverter\logs\app-.log
+2026-02-26 17:07:14.015 +08:00 [DBG] 项目目录: D:\Source\BackEnd\ExcelToPdfConverter
+2026-02-26 17:07:14.015 +08:00 [DBG] 运行目录: D:\Source\BackEnd\ExcelToPdfConverter\bin\Debug\net9.0-windows\
+2026-02-26 17:07:14.015 +08:00 [INF] 这是一条测试日志信息
+2026-02-26 17:07:23.923 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 17:07:24.048 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=false, Header=(12-13), Footer=(null-null)
+2026-02-26 17:07:24.051 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 17:07:24.339 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 17:07:24.343 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 17:07:24.774 +08:00 [ERR] PDF生成失败，布局模式: "Fixed"
+QuestPDF.Drawing.Exceptions.DocumentLayoutException: The provided document content contains conflicting size constraints. For example, some elements may require more space than is available. 
+
+To further investigate the location of the root cause, please run the application with a debugger attached or set the QuestPDF.Settings.EnableDebugging flag to true. The library will generate additional debugging information such as probable code problem location and detailed layout measurement overview.
+   at QuestPDF.Drawing.DocumentGenerator.<RenderPass>g__ThrowLayoutException|12_2(<>c__DisplayClass12_0&)
+   at QuestPDF.Drawing.DocumentGenerator.RenderPass(PageContext pageContext, IDocumentCanvas canvas, ContainerElement content)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+2026-02-26 17:07:24.782 +08:00 [ERR] Excel转PDF Base64失败，布局模式: "Fixed"
+QuestPDF.Drawing.Exceptions.DocumentLayoutException: The provided document content contains conflicting size constraints. For example, some elements may require more space than is available. 
+
+To further investigate the location of the root cause, please run the application with a debugger attached or set the QuestPDF.Settings.EnableDebugging flag to true. The library will generate additional debugging information such as probable code problem location and detailed layout measurement overview.
+   at QuestPDF.Drawing.DocumentGenerator.<RenderPass>g__ThrowLayoutException|12_2(<>c__DisplayClass12_0&)
+   at QuestPDF.Drawing.DocumentGenerator.RenderPass(PageContext pageContext, IDocumentCanvas canvas, ContainerElement content)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+   at ExcelToPdfConverter.Services.JoPdfService.ConvertExcelToPdfBase64(Byte[] excelBytes, PdfLayoutOptions layout) in D:\Source\BackEnd\ExcelToPdfConverter\Services\JoPdfService.cs:line 170
+2026-02-26 17:07:24.782 +08:00 [ERR] 处理文件 COA_Z26013103_260223151549.xlsx 时发生异常，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=false, Header=(12-13), Footer=(null-null)
+QuestPDF.Drawing.Exceptions.DocumentLayoutException: The provided document content contains conflicting size constraints. For example, some elements may require more space than is available. 
+
+To further investigate the location of the root cause, please run the application with a debugger attached or set the QuestPDF.Settings.EnableDebugging flag to true. The library will generate additional debugging information such as probable code problem location and detailed layout measurement overview.
+   at QuestPDF.Drawing.DocumentGenerator.<RenderPass>g__ThrowLayoutException|12_2(<>c__DisplayClass12_0&)
+   at QuestPDF.Drawing.DocumentGenerator.RenderPass(PageContext pageContext, IDocumentCanvas canvas, ContainerElement content)
+   at QuestPDF.Drawing.DocumentGenerator.RenderDocument(IDocumentCanvas canvas, IDocument document, DocumentSettings settings)
+   at QuestPDF.Drawing.DocumentGenerator.GeneratePdf(SkWriteStream stream, IDocument document)
+   at QuestPDF.Fluent.GenerateExtensions.GeneratePdf(IDocument document, Stream stream)
+   at ExcelToPdfConverter.Core.PdfGenerator.GeneratePdf(TemplateData data, PdfLayoutOptions options) in D:\Source\BackEnd\ExcelToPdfConverter\Core\PdfGenerator.cs:line 83
+   at ExcelToPdfConverter.Services.JoPdfService.ConvertExcelToPdfBase64(Byte[] excelBytes, PdfLayoutOptions layout) in D:\Source\BackEnd\ExcelToPdfConverter\Services\JoPdfService.cs:line 170
+   at ExcelToPdfConverter.ViewModels.ConversionViewModel.<>c__DisplayClass114_0.<<GenerateBatchPdf>b__1>d.MoveNext() in D:\Source\BackEnd\ExcelToPdfConverter\ViewModels\ConversionViewModel.cs:line 499
+2026-02-26 17:07:28.282 +08:00 [INF] 应用程序退出
+2026-02-26 17:30:35.200 +08:00 [INF] 应用程序启动
+2026-02-26 17:30:35.230 +08:00 [DBG] 日志路径: D:\Source\BackEnd\ExcelToPdfConverter\logs\app-.log
+2026-02-26 17:30:35.230 +08:00 [DBG] 项目目录: D:\Source\BackEnd\ExcelToPdfConverter
+2026-02-26 17:30:35.230 +08:00 [DBG] 运行目录: D:\Source\BackEnd\ExcelToPdfConverter\bin\Debug\net9.0-windows\
+2026-02-26 17:30:35.230 +08:00 [INF] 这是一条测试日志信息
+2026-02-26 17:30:37.801 +08:00 [INF] 应用程序退出
+2026-02-26 17:31:03.806 +08:00 [INF] 应用程序启动
+2026-02-26 17:31:03.836 +08:00 [DBG] 日志路径: D:\Source\BackEnd\ExcelToPdfConverter\logs\app-.log
+2026-02-26 17:31:03.836 +08:00 [DBG] 项目目录: D:\Source\BackEnd\ExcelToPdfConverter
+2026-02-26 17:31:03.836 +08:00 [DBG] 运行目录: D:\Source\BackEnd\ExcelToPdfConverter\bin\Debug\net9.0-windows\
+2026-02-26 17:31:03.836 +08:00 [INF] 这是一条测试日志信息
+2026-02-26 17:31:17.822 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 17:31:17.945 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=true, Header=(null-null), Footer=(null-null)
+2026-02-26 17:31:17.950 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 17:31:18.264 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 17:31:18.269 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 17:31:20.148 +08:00 [DBG] PDF生成成功，大小: 187314 bytes
+2026-02-26 17:31:27.689 +08:00 [DBG] 开始批量PDF生成，文件数量: 1
+2026-02-26 17:31:27.796 +08:00 [DBG] 开始转换文件 COA_Z26013103_260223151549.xlsx，布局参数: PageMode="Fixed", Orientation="Landscape", PageSize="A4", Margins=(28.3,28.3,14.2,14.2), CenterContent=true, ShowPageNumbers=true, Header=(12-13), Footer=(null-null)
+2026-02-26 17:31:27.796 +08:00 [DBG] 开始转换Excel字节数组到PDF Base64，布局模式: "Fixed"
+2026-02-26 17:31:27.906 +08:00 [DBG] Excel解析完成，行数: 399, 列数: 20
+2026-02-26 17:31:27.906 +08:00 [DBG] 开始生成PDF，布局模式: "Fixed"
+2026-02-26 17:31:29.211 +08:00 [DBG] PDF生成成功，大小: 200534 bytes
+2026-02-26 17:31:40.323 +08:00 [INF] 应用程序退出

@@ -172,6 +172,34 @@
                             </StackPanel>
                         </UniformGrid>
 
+                        <Separator Background="#F1F1F4" Margin="0,10"/>
+
+                        <TextBlock Text="表头/表尾固定行" FontSize="13" FontWeight="Bold" Margin="0,10,0,10"/>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="70"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="40"/>
+                                <RowDefinition Height="40"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="Head:" VerticalAlignment="Center" Foreground="#7E8299"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox Text="{Binding HeaderStartRow}" Width="70" Height="28" VerticalContentAlignment="Center"/>
+                                <TextBlock Text="-" Margin="8,0" VerticalAlignment="Center" Foreground="#7E8299"/>
+                                <TextBox Text="{Binding HeaderEndRow}" Width="70" Height="28" VerticalContentAlignment="Center"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="1" Text="Footer:" VerticalAlignment="Center" Foreground="#7E8299"/>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox Text="{Binding FooterStartRow}" Width="70" Height="28" VerticalContentAlignment="Center"/>
+                                <TextBlock Text="-" Margin="8,0" VerticalAlignment="Center" Foreground="#7E8299"/>
+                                <TextBox Text="{Binding FooterEndRow}" Width="70" Height="28" VerticalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+
                         <CheckBox IsChecked="{Binding CenterContent}" Content="居中打印内容" Margin="0,10,0,5"/>
                         <CheckBox IsChecked="{Binding ShowPageNumbers}" Content="显示页码" Margin="0,0,0,20"/>
 

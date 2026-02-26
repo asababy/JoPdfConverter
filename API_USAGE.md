@@ -42,7 +42,18 @@ var layout = new PdfLayoutOptions
     MarginLeft = 10f,
     MarginRight = 10f,
     CenterContent = true,
-    ShowPageNumbers = false
+    ShowPageNumbers = false,
+
+    // 固定表头/表尾行（可选）
+    // 行号从 1 开始（Excel 第 1 行 = 1）
+    // 0 或 null 表示不固定
+    // Head(7) 等价：HeaderEndRow = 7（重复 1..7 行）
+    // Head(5,7) 等价：HeaderStartRow = 5, HeaderEndRow = 7（重复 5..7 行）
+    // Footer(100) 等价：FooterStartRow = 100（重复 100..最后一行）
+    HeaderStartRow = null,
+    HeaderEndRow = 0,
+    FooterStartRow = 0,
+    FooterEndRow = null
 };
 
 bool success = await JoPdfService.ConvertExcelToPdfAsync(
@@ -540,6 +551,28 @@ var layout = new PdfLayoutOptions
     MarginBottom = 18f, // 下边距 (点)
     MarginLeft = 7f,    // 左边距 (点)
     MarginRight = 0f    // 右边距 (点)
+};
+```
+
+### 固定表头/表尾行（Header/Footer）
+
+当 `PageMode = Fixed` 时，支持将指定行作为表头/表尾在每一页重复输出，用于分页时补齐表头和边框。
+
+- **行号规则**：从 1 开始（Excel 第 1 行 = 1）
+- **禁用**：设置为 `0` 或 `null` 表示不固定
+- **Header 单参数语义（解释 1）**：只设置 `HeaderEndRow = N` 表示重复 `1..N`
+- **Footer 单参数语义**：只设置 `FooterStartRow = N` 表示重复 `N..LastRow`
+
+```csharp
+// Head(7) + Footer(100)
+var layout = new PdfLayoutOptions
+{
+    PageMode = PdfPageMode.Fixed,
+    PageSizeName = PdfPageSizeName.A4,
+    Orientation = PdfOrientation.Landscape,
+
+    HeaderEndRow = 7,      // 重复 1..7 行
+    FooterStartRow = 100   // 重复 100..最后一行
 };
 ```
 

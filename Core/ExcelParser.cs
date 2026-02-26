@@ -23,6 +23,20 @@ namespace ExcelToPdfConverter.Core
 
                 ISheet sheet = workbook.GetSheetAt(0);
 
+                try
+                {
+                    var pane = sheet.PaneInformation;
+                    if (pane != null)
+                    {
+                        var headerRows = (int)pane.HorizontalSplitPosition;
+                        if (headerRows > 0)
+                            templateData.HeaderRowCount = headerRows;
+                    }
+                }
+                catch
+                {
+                }
+
                 // 1. 先解析宽度（改用像素单位，这对于等比缩放计算更精确）
                 ParseColumnWidths(sheet, templateData);
                 // 2. 解析行高
@@ -31,8 +45,10 @@ namespace ExcelToPdfConverter.Core
                 ParseImages(sheet, templateData);
                 // 4. 解析单元格
                 ParseCells(sheet, templateData);
-                // 5. 解析合併區域
-                ParseMergedRegions(sheet, templateData);
+                // 5. 解析合并区域
+                ParseMergedRegions(sheet, templateData);           
+                // 6. 修剪空行和列
+                TrimTrailingEmptyRowsAndColumns(templateData);
             }
             return templateData;
         }
@@ -198,6 +214,81 @@ namespace ExcelToPdfConverter.Core
                     StartColumn = m.FirstColumn, EndColumn = m.LastColumn
                 });
             }
+        }
+
+        private static void TrimTrailingEmptyRowsAndColumns(TemplateData data)
+        {
+            if (data.Cells.Count == 0)
+                return;
+
+            int lastRow = -1;
+            int lastCol = -1;
+
+            for (int r = 0; r < data.Cells.Count; r++)
+            {
+                var row = data.Cells[r];
+                for (int c = 0; c < row.Count; c++)
+                {
+                    var cell = row[c];
+                    if (!IsEmptyCell(cell))
+                    {
+                        lastRow = Math.Max(lastRow, r);
+                        lastCol = Math.Max(lastCol, c);
+                    }
+                }
+            }
+
+            foreach (var region in data.MergedRegions)
+            {
+                lastRow = Math.Max(lastRow, region.EndRow);
+                lastCol = Math.Max(lastCol, region.EndColumn);
+            }
+
+            foreach (var img in data.Images)
+            {
+                lastRow = Math.Max(lastRow, img.Row);
+                lastCol = Math.Max(lastCol, img.Column);
+            }
+
+            if (lastRow < 0)
+                lastRow = 0;
+            if (lastCol < 0)
+                lastCol = 0;
+
+            if (lastRow < data.Cells.Count - 1)
+                data.Cells.RemoveRange(lastRow + 1, data.Cells.Count - lastRow - 1);
+
+            if (lastRow < data.RowHeights.Count - 1)
+                data.RowHeights.RemoveRange(lastRow + 1, data.RowHeights.Count - lastRow - 1);
+
+            if (lastCol < data.ColumnWidths.Count - 1)
+                data.ColumnWidths.RemoveRange(lastCol + 1, data.ColumnWidths.Count - lastCol - 1);
+
+            foreach (var row in data.Cells)
+            {
+                if (row.Count > lastCol + 1)
+                    row.RemoveRange(lastCol + 1, row.Count - lastCol - 1);
+            }
+        }
+
+        private static bool IsEmptyCell(CellData cell)
+        {
+            if (!string.IsNullOrWhiteSpace(cell.Text))
+                return false;
+
+            var style = cell.Style;
+            if (style.BackgroundColor != System.Drawing.Color.Transparent)
+                return false;
+            if (style.BorderTop != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+                return false;
+            if (style.BorderBottom != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+                return false;
+            if (style.BorderLeft != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+                return false;
+            if (style.BorderRight != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+                return false;
+
+            return true;
         }
     }
 }

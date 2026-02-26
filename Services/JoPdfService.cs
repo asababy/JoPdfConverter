@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using ExcelToPdfConverter.Core;
 using ExcelToPdfConverter.Core.Models;
+using Serilog;
 
 namespace ExcelToPdfConverter.Services
 {
@@ -102,8 +103,11 @@ namespace ExcelToPdfConverter.Services
         {
             try
             {
+                Log.Debug("开始转换Excel字节数组到PDF字节数组，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+
                 // 解析Excel模板
                 var templateData = ExcelParser.ParseExcelTemplate(excelBytes);
+                Log.Debug("Excel解析完成，行数: {Rows}, 列数: {Cols}", templateData.Cells.Count, templateData.ColumnWidths.Count);
 
                 // 生成PDF
                 var generator = new PdfGenerator();
@@ -112,8 +116,9 @@ namespace ExcelToPdfConverter.Services
                 // 返回PDF字节数组
                 return Convert.FromBase64String(pdfBase64);
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Error(ex, "Excel转PDF字节数组失败，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
                 throw;
             }
         }
@@ -154,15 +159,19 @@ namespace ExcelToPdfConverter.Services
         {
             try
             {
+                Log.Debug("开始转换Excel字节数组到PDF Base64，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+
                 // 解析Excel模板
                 var templateData = ExcelParser.ParseExcelTemplate(excelBytes);
+                Log.Debug("Excel解析完成，行数: {Rows}, 列数: {Cols}", templateData.Cells.Count, templateData.ColumnWidths.Count);
 
                 // 生成PDF并返回base64字符串
                 var generator = new PdfGenerator();
                 return generator.GeneratePdf(templateData, layout ?? PdfLayoutOptions.Default);
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Error(ex, "Excel转PDF Base64失败，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
                 throw;
             }
         }

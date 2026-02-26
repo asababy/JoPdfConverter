@@ -9,6 +9,8 @@ namespace ExcelToPdfConverter.Core.Models
         public List<float> ColumnWidths { get; set; } = new();
         public List<float> RowHeights { get; set; } = new();
         public List<ExcelImage> Images { get; set; } = new();
+
+        public int HeaderRowCount { get; set; } = 0;
     }
 
     public class ExcelImage
