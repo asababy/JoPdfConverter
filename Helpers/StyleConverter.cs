@@ -1,9 +1,9 @@
 using System.Drawing;
-using CoreModels = ExcelToPdfConverter.Core.Models;
+using CoreModels = JoPdfConverter.Core.Models;
 using NPOI.SS.UserModel;
 using NPOI.XSSF.UserModel;
 
-namespace ExcelToPdfConverter.Helpers
+namespace JoPdfConverter.Helpers
 {
     public static class StyleConverter
     {

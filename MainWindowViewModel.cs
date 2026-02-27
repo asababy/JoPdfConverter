@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using ExcelToPdfConverter.ViewModels;
+using JoPdfConverter.ViewModels;
 
-namespace ExcelToPdfConverter
+namespace JoPdfConverter
 {
     /// <summary>
     /// 简化的主窗口ViewModel - 只做框架，业务逻辑委托给专门的ViewModel

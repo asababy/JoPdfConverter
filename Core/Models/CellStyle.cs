@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace ExcelToPdfConverter.Core.Models
+namespace JoPdfConverter.Core.Models
 {
     public class CellStyle
     {

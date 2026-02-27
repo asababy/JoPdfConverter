@@ -2,7 +2,7 @@ using System.IO;
 using System.Windows;
 using Serilog;
 
-namespace ExcelToPdfConverter
+namespace JoPdfConverter
 {
     /// <summary>
     /// Interaction logic for App.xaml
@@ -58,7 +58,7 @@ namespace ExcelToPdfConverter
             
             while (currentDir != null)
             {
-                if (File.Exists(Path.Combine(currentDir, "ExcelToPdfConverter.csproj")))
+                if (File.Exists(Path.Combine(currentDir, "JoPdfConverter.csproj")))
                 {
                     return currentDir;
                 }

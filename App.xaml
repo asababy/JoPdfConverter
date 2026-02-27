@@ -1,7 +1,7 @@
-<Application x:Class="ExcelToPdfConverter.App"
+<Application x:Class="JoPdfConverter.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:ExcelToPdfConverter"
+             xmlns:local="clr-namespace:JoPdfConverter"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
          

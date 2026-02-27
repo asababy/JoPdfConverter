@@ -1,8 +1,8 @@
-using ExcelToPdfConverter.Models.Core;
+using JoPdfConverter.Models.Core;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
-namespace ExcelToPdfConverter.Core
+namespace JoPdfConverter.Core
 {
     /// <summary>
     /// 内容尺寸页面生成器 - 处理ContentSize模式的页面尺寸计算

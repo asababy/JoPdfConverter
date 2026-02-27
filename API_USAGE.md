@@ -1,4 +1,4 @@
-# ExcelToPdfConverter API 使用指南
+# JoPdfConverter API 使用指南
 
 ## 📋 API 方法总览
 
@@ -18,7 +18,7 @@
 
 ### 简单转换
 ```csharp
-using ExcelToPdfConverter.Services;
+using JoPdfConverter.Services;
 
 // 最简单的转换方式
 bool success = await JoPdfService.ConvertExcelToPdfAsync(
@@ -29,8 +29,8 @@ bool success = await JoPdfService.ConvertExcelToPdfAsync(
 
 ### 自定义布局转换
 ```csharp
-using ExcelToPdfConverter.Services;
-using ExcelToPdfConverter.Core;
+using JoPdfConverter.Services;
+using JoPdfConverter.Core;
 
 // 自定义PDF布局
 var layout = new PdfLayoutOptions
@@ -311,8 +311,8 @@ public class FailedFileResult
 
 ### 从Excel字节数组直接转换
 ```csharp
-using ExcelToPdfConverter.Services;
-using ExcelToPdfConverter.Core;
+using JoPdfConverter.Services;
+using JoPdfConverter.Core;
 
 // 场景：Excel模板 + 数据 → 内存Excel字节数组 → PDF
 byte[] excelBytes = GenerateExcelInMemory(); // 你的Excel生成逻辑
@@ -392,8 +392,8 @@ public class CustomerPdfService
 
 ### 获取PDF Base64字符串
 ```csharp
-using ExcelToPdfConverter.Services;
-using ExcelToPdfConverter.Core;
+using JoPdfConverter.Services;
+using JoPdfConverter.Core;
 
 // 从文件路径获取base64
 string pdfBase64 = await JoPdfService.ConvertExcelToPdfBase64Async("input.xlsx");

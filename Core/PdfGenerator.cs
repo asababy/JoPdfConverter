@@ -1,5 +1,5 @@
 
-using ExcelToPdfConverter.Core.Models;
+using JoPdfConverter.Core.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -7,9 +7,9 @@ using Serilog;  // 添加Serilog引用
 using System;
 using System.IO;
 using System.Linq;
-using ExcelToPdfConverter.Models.Core;
+using JoPdfConverter.Models.Core;
 
-namespace ExcelToPdfConverter.Core
+namespace JoPdfConverter.Core
 {
     /// <summary>
     /// 转换常量类 - 集中管理PDF生成相关的常量

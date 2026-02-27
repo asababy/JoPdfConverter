@@ -1,6 +1,6 @@
 using System;
 
-namespace ExcelToPdfConverter.Models.Core
+namespace JoPdfConverter.Models.Core
 {
     public enum PdfPageMode
     {

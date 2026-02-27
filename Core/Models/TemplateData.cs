@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace ExcelToPdfConverter.Core.Models
+namespace JoPdfConverter.Core.Models
 {
     public class TemplateData
     {

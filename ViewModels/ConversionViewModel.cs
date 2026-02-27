@@ -10,13 +10,13 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
-using ExcelToPdfConverter.Core;
-using ExcelToPdfConverter.Core.Models;
-using ExcelToPdfConverter.Services;
+using JoPdfConverter.Core;
+using JoPdfConverter.Core.Models;
+using JoPdfConverter.Services;
 using Serilog;
-using ExcelToPdfConverter.Models.Core;
+using JoPdfConverter.Models.Core;
 
-namespace ExcelToPdfConverter.ViewModels
+namespace JoPdfConverter.ViewModels
 {
     public class ConversionViewModel : INotifyPropertyChanged
     {

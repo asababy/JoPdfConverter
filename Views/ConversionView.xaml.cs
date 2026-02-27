@@ -3,10 +3,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.IO;
 using System.Linq;
-using ExcelToPdfConverter.Core.Models;
-using ExcelToPdfConverter.ViewModels;
+using JoPdfConverter.Core.Models;
+using JoPdfConverter.ViewModels;
 
-namespace ExcelToPdfConverter.Views
+namespace JoPdfConverter.Views
 {
     /// <summary>
     /// BatchConversionView.xaml 的交互逻辑

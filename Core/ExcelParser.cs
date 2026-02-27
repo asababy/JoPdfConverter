@@ -5,11 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using ExcelToPdfConverter.Core.Models;
-using ExcelToPdfConverter.Helpers;
+using JoPdfConverter.Core.Models;
+using JoPdfConverter.Helpers;
 using NPOI.Util;
 
-namespace ExcelToPdfConverter.Core
+namespace JoPdfConverter.Core
 {
     public class ExcelParser
     {
@@ -503,13 +503,13 @@ namespace ExcelToPdfConverter.Core
             var style = cell.Style;
             if (style.BackgroundColor != System.Drawing.Color.Transparent)
                 return false;
-            if (style.BorderTop != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+            if (style.BorderTop != JoPdfConverter.Core.Models.BorderStyle.None)
                 return false;
-            if (style.BorderBottom != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+            if (style.BorderBottom != JoPdfConverter.Core.Models.BorderStyle.None)
                 return false;
-            if (style.BorderLeft != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+            if (style.BorderLeft != JoPdfConverter.Core.Models.BorderStyle.None)
                 return false;
-            if (style.BorderRight != ExcelToPdfConverter.Core.Models.BorderStyle.None)
+            if (style.BorderRight != JoPdfConverter.Core.Models.BorderStyle.None)
                 return false;
 
             return true;

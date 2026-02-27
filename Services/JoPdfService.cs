@@ -1,12 +1,12 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using ExcelToPdfConverter.Core;
-using ExcelToPdfConverter.Core.Models;
-using ExcelToPdfConverter.Models.Core;
+using JoPdfConverter.Core;
+using JoPdfConverter.Core.Models;
+using JoPdfConverter.Models.Core;
 using Serilog;
 
-namespace ExcelToPdfConverter.Services
+namespace JoPdfConverter.Services
 {
     /// <summary>
     /// Excel转PDF服务 - 提供简洁的API供外部调用

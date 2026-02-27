@@ -3,11 +3,11 @@ using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows;
-using ExcelToPdfConverter.Core.Models;
-using ExcelToPdfConverter.Core;
-using ExcelToPdfConverter.Models.Core;
+using JoPdfConverter.Core.Models;
+using JoPdfConverter.Core;
+using JoPdfConverter.Models.Core;
 
-namespace ExcelToPdfConverter.Helpers
+namespace JoPdfConverter.Helpers
 {
     /// <summary>
     /// 进度转换器 - 用于计算进度条宽度

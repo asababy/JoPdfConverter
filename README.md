@@ -46,7 +46,7 @@
 1. **克隆仓库**
    ```bash
    git clone [repository-url]
-   cd ExcelToPdfConverter
+   cd JoPdfConverter
    ```
 
 2. **构建项目**
@@ -149,7 +149,7 @@ await Task.Run(async () =>
 ## 🏗 项目架构
 
 ```
-ExcelToPdfConverter/
+JoPdfConverter/
 ├── Core/                    # 内部核心逻辑
 │   ├── Models/             # 数据模型
 │   │   ├── TemplateData.cs
@@ -174,7 +174,7 @@ ExcelToPdfConverter/
 
 ### 对外服务API (JoPdfService)
 ```csharp
-using ExcelToPdfConverter.Services;
+using JoPdfConverter.Services;
 
 // 基本转换
 bool success = await JoPdfService.ConvertExcelToPdfAsync("input.xlsx", "output.pdf");

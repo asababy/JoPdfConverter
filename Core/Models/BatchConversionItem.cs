@@ -2,7 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace ExcelToPdfConverter.Core.Models
+namespace JoPdfConverter.Core.Models
 {
     public class BatchConversionItem : INotifyPropertyChanged
     {

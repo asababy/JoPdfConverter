@@ -1,9 +1,9 @@
-using CoreModels = ExcelToPdfConverter.Core.Models;
-using ExcelToPdfConverter.Helpers;
+using CoreModels = JoPdfConverter.Core.Models;
+using JoPdfConverter.Helpers;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
-namespace ExcelToPdfConverter.Core
+namespace JoPdfConverter.Core
 {
     public static class QuestPdfExtensions
     {
