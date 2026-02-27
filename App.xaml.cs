@@ -28,7 +28,7 @@ namespace ExcelToPdfConverter
                 Log.Debug($"日志路径: {logPath}");
                 Log.Debug($"项目目录: {projectDir}");
                 Log.Debug($"运行目录: {AppDomain.CurrentDomain.BaseDirectory}");
-                Log.Information("这是一条测试日志信息");
+           
                 
                 // 添加全局异常处理
                 AppDomain.CurrentDomain.UnhandledException += (sender, args) =>

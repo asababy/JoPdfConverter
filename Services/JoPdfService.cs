@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using ExcelToPdfConverter.Core;
 using ExcelToPdfConverter.Core.Models;
+using ExcelToPdfConverter.Models.Core;
 using Serilog;
 
 namespace ExcelToPdfConverter.Services

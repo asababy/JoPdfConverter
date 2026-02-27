@@ -7,6 +7,7 @@ using Serilog;  // 添加Serilog引用
 using System;
 using System.IO;
 using System.Linq;
+using ExcelToPdfConverter.Models.Core;
 
 namespace ExcelToPdfConverter.Core
 {
@@ -60,7 +61,7 @@ namespace ExcelToPdfConverter.Core
     {
         private const float DefaultRowHeight = 12f;
 
-        // ⭐ Fixed模式安全缓冲（生产经验值）
+        //Fixed模式安全缓冲（生产经验值）
         private const float FixedSafetyPadding = 36f;
 
         static PdfGenerator()
@@ -101,6 +102,11 @@ namespace ExcelToPdfConverter.Core
 
                             content.Layers(layers =>
                             {
+                                float pageWidth = pageSize.Width;
+                                float availableWidth = pageWidth - layout.MarginLeft - layout.MarginRight;
+                                float totalWidth = data.ColumnWidths.Sum();
+                                float scaleFactor = totalWidth > availableWidth ? availableWidth / totalWidth : 1f;
+
                                 layers.PrimaryLayer().Element(container =>
                                 {
                                     var tableContainer = container;
@@ -113,10 +119,6 @@ namespace ExcelToPdfConverter.Core
                                                             - layout.MarginBottom
                                                             - reservedFooterHeight;
 
-                                        float pageWidth = pageSize.Width;
-                                        float availableWidth = pageWidth - layout.MarginLeft - layout.MarginRight;
-                                        float totalWidth = data.ColumnWidths.Sum();
-                                        float scaleFactor = totalWidth > availableWidth ? availableWidth / totalWidth : 1f;
                                         int cols = data.ColumnWidths.Count;
 
                                         table.ColumnsDefinition(c =>
@@ -276,9 +278,7 @@ namespace ExcelToPdfConverter.Core
                                         }
                                     }
 
-                                    // 基本Header/Footer实现
-                                    // 🔧 暂时回到基本实现，确保能正常工作
-                                    
+                                    // 基本Header/Footer实现                                    
                                     if (headerStart0 != null && headerEndExclusive != null)
                                     {
                                         table.Header(header =>
@@ -330,8 +330,8 @@ namespace ExcelToPdfConverter.Core
 
                                     layer.TranslateX(GetX(data, img))
                                         .TranslateY(GetY(data, img))
-                                        .Width(img.Width)
-                                        .Height(img.Height)
+                                        .Width(img.Width / scaleFactor * layout.FloatingIconScale)
+                                        .Height(img.Height / scaleFactor * layout.FloatingIconScale)
                                         .Image(img.Data);
                                 }
                             });
@@ -583,45 +583,5 @@ namespace ExcelToPdfConverter.Core
         }
     }
 
-    public enum PdfPageMode
-    {
-        ContentSize,
-        Fixed
-    }
 
-    public enum PdfOrientation
-    {
-        Portrait,
-        Landscape
-    }
-
-    public enum PdfPageSizeName
-    {
-        A4,
-        A3,
-        A5,
-        Letter
-    }
-
-    public class PdfLayoutOptions
-    {
-        public static PdfLayoutOptions Default { get; } = new PdfLayoutOptions();
-
-        public PdfPageMode PageMode { get; set; } = PdfPageMode.ContentSize;
-        public PdfPageSizeName PageSizeName { get; set; } = PdfPageSizeName.A4;
-        public PdfOrientation Orientation { get; set; } = PdfOrientation.Landscape;
-
-        public float MarginTop { get; set; } = 18f;
-        public float MarginBottom { get; set; } = 18f;
-        public float MarginLeft { get; set; } = 0f;
-        public float MarginRight { get; set; } = 0f;
-
-        public bool CenterContent { get; set; } = true;
-        public bool ShowPageNumbers { get; set; } = true;
-
-        public int? HeaderStartRow { get; set; }
-        public int? HeaderEndRow { get; set; }
-        public int? FooterStartRow { get; set; }
-        public int? FooterEndRow { get; set; }
-    }
 }

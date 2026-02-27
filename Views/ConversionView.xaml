@@ -202,10 +202,16 @@
 
                         <CheckBox IsChecked="{Binding CenterContent}" Content="居中打印内容" Margin="0,10,0,5"/>
                         <CheckBox IsChecked="{Binding ShowPageNumbers}" Content="显示页码" Margin="0,0,0,20"/>
-
-                        <Button Style="{StaticResource ActionButtonStyle}" Content="开始转换" 
-                                Background="#50CD89" Height="50" FontSize="15" FontWeight="Bold"
-                                Command="{Binding GenerateBatchPdfCommand}"/>
+                        
+                        <TextBlock Text="悬浮图标放大系数" FontSize="13" FontWeight="Bold" Margin="0,10,0,10" Foreground="#3F4254"/>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="60"/>
+                            </Grid.ColumnDefinitions>
+                            <Slider Grid.Column="0" Minimum="0.5" Maximum="10" Value="{Binding FloatingIconScale}" TickFrequency="0.1" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding FloatingIconScale, StringFormat=F1}" VerticalAlignment="Center" Foreground="#7E8299" Margin="10,0,0,0"/>
+                        </Grid>
                     </StackPanel>
                 </Grid>
                 </ScrollViewer>
@@ -287,6 +293,10 @@
                             <TextBlock Text="{Binding OverallProgress, StringFormat={}{0:F1}%}" HorizontalAlignment="Right" FontWeight="Bold" Foreground="#50CD89"/>
                         </Grid>
                         <ProgressBar Value="{Binding OverallProgress}" Height="8" Background="#F1F1F4" BorderThickness="0" Foreground="#50CD89"/>
+                        
+                        <Button Style="{StaticResource ActionButtonStyle}" Content="开始转换" 
+                                Background="#50CD89" Height="50" FontSize="15" FontWeight="Bold" Margin="0,15,0,0"
+                                Command="{Binding GenerateBatchPdfCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>

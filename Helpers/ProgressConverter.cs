@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows;
 using ExcelToPdfConverter.Core.Models;
 using ExcelToPdfConverter.Core;
+using ExcelToPdfConverter.Models.Core;
 
 namespace ExcelToPdfConverter.Helpers
 {

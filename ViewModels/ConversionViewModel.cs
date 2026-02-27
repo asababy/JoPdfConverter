@@ -14,6 +14,7 @@ using ExcelToPdfConverter.Core;
 using ExcelToPdfConverter.Core.Models;
 using ExcelToPdfConverter.Services;
 using Serilog;
+using ExcelToPdfConverter.Models.Core;
 
 namespace ExcelToPdfConverter.ViewModels
 {
@@ -43,6 +44,8 @@ namespace ExcelToPdfConverter.ViewModels
         private int? _headerEndRow;
         private int? _footerStartRow;
         private int? _footerEndRow;
+
+        private float _floatingIconScale = 2f;  // 默认2，用户可自定义
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -258,6 +261,16 @@ namespace ExcelToPdfConverter.ViewModels
             set
             {
                 _marginRight = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public float FloatingIconScale
+        {
+            get => _floatingIconScale;
+            set
+            {
+                _floatingIconScale = value;
                 OnPropertyChanged();
             }
         }
@@ -482,18 +495,21 @@ namespace ExcelToPdfConverter.ViewModels
                                     HeaderStartRow = _headerStartRow,
                                     HeaderEndRow = _headerEndRow,
                                     FooterStartRow = _footerStartRow,
-                                    FooterEndRow = _footerEndRow
+                                    FooterEndRow = _footerEndRow,
+                                    FloatingIconScale = _floatingIconScale
                                 };
 
                                 Log.Debug("开始转换文件 {FileName}，布局参数: PageMode={PageMode}, Orientation={Orientation}, PageSize={PageSize}, " +
                                          "Margins=({MarginTop:F1},{MarginBottom:F1},{MarginLeft:F1},{MarginRight:F1}), " +
                                          "CenterContent={CenterContent}, ShowPageNumbers={ShowPageNumbers}, " +
-                                         "Header=({HeaderStartRow}-{HeaderEndRow}), Footer=({FooterStartRow}-{FooterEndRow})", 
+                                         "Header=({HeaderStartRow}-{HeaderEndRow}), Footer=({FooterStartRow}-{FooterEndRow}), " +
+                                         "FloatingIconScale={FloatingIconScale}", 
                                          item.FileName, layout.PageMode, layout.Orientation, layout.PageSizeName,
                                          layout.MarginTop, layout.MarginBottom, layout.MarginLeft, layout.MarginRight,
                                          layout.CenterContent, layout.ShowPageNumbers,
                                          layout.HeaderStartRow, layout.HeaderEndRow,
-                                         layout.FooterStartRow, layout.FooterEndRow);
+                                         layout.FooterStartRow, layout.FooterEndRow,
+                                         layout.FloatingIconScale);
 
                                 // 使用JoPdfService获取PDF Base64
                                 string pdfBase64 = JoPdfService.ConvertExcelToPdfBase64(excelBytes, layout);
