@@ -61,9 +61,6 @@ namespace ExcelToPdfConverter.Core
     {
         private const float DefaultRowHeight = 12f;
 
-        //Fixed模式安全缓冲（生产经验值）
-        private const float FixedSafetyPadding = 36f;
-
         static PdfGenerator()
         {
             QuestPDF.Settings.License = LicenseType.Community;
@@ -266,7 +263,7 @@ namespace ExcelToPdfConverter.Core
                                                 .Element(e =>
                                                 {
                                                     var content = e;
-                                                    if (layout.PageMode == PdfPageMode.Fixed && rowSpan == 1 && height > 0 && height <= availableHeight)
+                                                    if (GenerateFixedModePages.ShouldShowEntire(layout, rowSpan, height, availableHeight))
                                                         content = content.ShowEntire();
 
                                                     content.ApplyCellStyle(cell.Style, top, right, bottom, left)
@@ -516,35 +513,7 @@ namespace ExcelToPdfConverter.Core
 
             if (options.PageMode == PdfPageMode.Fixed)
             {
-                float maxWidth;
-                float maxHeight;
-
-                switch (options.PageSizeName)
-                {
-                    case PdfPageSizeName.A3:
-                        maxWidth = PageSizes.A3.Width;
-                        maxHeight = PageSizes.A3.Height;
-                        break;
-                    case PdfPageSizeName.A5:
-                        maxWidth = PageSizes.A5.Width;
-                        maxHeight = PageSizes.A5.Height;
-                        break;
-                    case PdfPageSizeName.Letter:
-                        maxWidth = PageSizes.Letter.Width;
-                        maxHeight = PageSizes.Letter.Height;
-                        break;
-                    default:
-                        maxWidth = PageSizes.A4.Width;
-                        maxHeight = PageSizes.A4.Height;
-                        break;
-                }
-
-                if (options.Orientation == PdfOrientation.Landscape)
-                    (maxWidth, maxHeight) = (maxHeight, maxWidth);
-
-                float allowance = ConversionConstants.MARGIN_ALLOWANCE_PT;
-                width = Math.Min(width, maxWidth + allowance);
-                height = Math.Min(height, maxHeight + allowance);
+                return GenerateFixedModePages.ApplyFixedSizeLimits(options, width, height);
             }
 
             return (width, height);
@@ -554,32 +523,10 @@ namespace ExcelToPdfConverter.Core
         {
             if (options.PageMode == PdfPageMode.ContentSize)
             {
-                float width = contentSize.Width + options.MarginLeft + options.MarginRight;
-                float height = contentSize.Height + options.MarginTop + options.MarginBottom;
-
-                if (options.ShowPageNumbers)
-                    height += 30f;
-
-                width += 2f;
-                height += 5f;
-
-                width = Math.Max(width, 100f);
-                height = Math.Max(height, 100f);
-
-                return new PageSize(width, height);
+                return GenerateContentSizePage.GeneratePageSize(options, contentSize);
             }
 
-            var baseSize = options.PageSizeName switch
-            {
-                PdfPageSizeName.A3 => PageSizes.A3,
-                PdfPageSizeName.A5 => PageSizes.A5,
-                PdfPageSizeName.Letter => PageSizes.Letter,
-                _ => PageSizes.A4
-            };
-
-            return options.Orientation == PdfOrientation.Landscape
-                ? new PageSize(baseSize.Height, baseSize.Width)
-                : baseSize;
+            return GenerateFixedModePages.GeneratePageSize(options);
         }
     }
 

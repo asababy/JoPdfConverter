@@ -34,7 +34,7 @@ namespace ExcelToPdfConverter.ViewModels
         private PdfOrientation _orientation = PdfOrientation.Landscape;
         private PdfPageSizeName _pageSizeName = PdfPageSizeName.A4;
         private bool _centerContent = true;
-        private bool _showPageNumbers = false;  // ContentSize模式下默认关闭页码
+        private bool _showPageNumbers = true;   
         private float _marginTop = 10f;  // 减小边距
         private float _marginBottom = 10f;
         private float _marginLeft = 5f;
@@ -45,7 +45,7 @@ namespace ExcelToPdfConverter.ViewModels
         private int? _footerStartRow;
         private int? _footerEndRow;
 
-        private float _floatingIconScale = 2f;  // 默认2，用户可自定义
+        private float _floatingIconScale = 2.5f;  // 默认2，用户可自定义
 
         public event PropertyChangedEventHandler? PropertyChanged;
 

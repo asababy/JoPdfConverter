@@ -179,11 +179,235 @@ namespace ExcelToPdfConverter.Core
         {
             return cell.CellType switch {
                 CellType.String => cell.StringCellValue ?? string.Empty,
-                CellType.Numeric => DateUtil.IsCellDateFormatted(cell) ? cell.DateCellValue?.ToString("yyyy-MM-dd") ?? string.Empty : cell.NumericCellValue.ToString(),
+                CellType.Numeric => FormatNumericCell(cell),
                 CellType.Boolean => (cell.BooleanCellValue ? cell.BooleanCellValue.ToString() : string.Empty),
-                CellType.Formula => cell.CellType == CellType.Numeric ? cell.NumericCellValue.ToString() : cell.CellFormula ?? string.Empty,
+                CellType.Formula => GetFormulaCellValue(cell),
                 _ => string.Empty
             };
+        }
+
+        private static string FormatNumericCell(ICell cell)
+        {
+            string formatString = cell.CellStyle.GetDataFormatString();
+            
+            // 检查是否为日期格式
+            if (DateUtil.IsCellDateFormatted(cell))
+            {
+                return FormatDateCell(cell, formatString);
+            }
+            
+            // 如果没有格式字符串，使用默认显示
+            if (string.IsNullOrEmpty(formatString))
+            {
+                return cell.NumericCellValue.ToString();
+            }
+            
+            // 处理Excel格式字符串中的分号分隔符，只取正数格式
+            string cleanFormat = GetPrimaryFormat(formatString);
+            
+            // 动态解析格式字符串
+            return ApplyExcelFormat(cell.NumericCellValue, cleanFormat);
+        }
+        
+        private static string GetPrimaryFormat(string excelFormat)
+        {
+            if (string.IsNullOrEmpty(excelFormat))
+                return excelFormat;
+                
+            // Excel格式字符串格式：正数;负数;零值;文本
+            // 我们只需要正数格式（第一个分号前的部分）
+            int semicolonIndex = excelFormat.IndexOf(';');
+            if (semicolonIndex > 0)
+            {
+                return excelFormat.Substring(0, semicolonIndex);
+            }
+            
+            return excelFormat;
+        }
+        
+        private static string FormatDateCell(ICell cell, string formatString)
+        {
+            try
+            {
+                DateTime? dateValue = cell.DateCellValue;
+                if (!dateValue.HasValue)
+                {
+                    return string.Empty;
+                }
+                
+                // 如果没有格式字符串，使用默认格式
+                if (string.IsNullOrEmpty(formatString))
+                {
+                    return dateValue.Value.ToString("yyyy-MM-dd");
+                }
+                
+                // 处理Excel格式字符串中的分号分隔符，只取正数格式
+                string cleanFormat = GetPrimaryFormat(formatString);
+                
+                // 动态解析Excel日期格式
+                string dotNetFormat = ConvertExcelDateFormatToDotNet(cleanFormat);
+                return dateValue.Value.ToString(dotNetFormat);
+            }
+            catch
+            {
+                // 如果日期格式化失败，返回默认格式
+                return cell.DateCellValue?.ToString("yyyy-MM-dd") ?? string.Empty;
+            }
+        }
+        
+        private static string ConvertExcelDateFormatToDotNet(string excelFormat)
+        {
+            // Excel日期格式转换为.NET日期格式
+            string result = excelFormat;
+            
+            // 年份格式
+            result = result.Replace("yyyy", "yyyy");
+            result = result.Replace("yy", "yy");
+            
+            // 月份格式
+            result = result.Replace("mmmm", "MMMM");  // January
+            result = result.Replace("mmm", "MMM");    // Jan
+            result = result.Replace("mm", "MM");      // 01-12
+            result = result.Replace("m", "M");       // 1-12
+            
+            // 日格式
+            result = result.Replace("dd", "dd");      // 01-31
+            result = result.Replace("d", "d");        // 1-31
+            
+            // 星期格式
+            result = result.Replace("dddd", "dddd");  // Monday
+            result = result.Replace("ddd", "ddd");    // Mon
+            
+            // 时间格式（如果包含）
+            result = result.Replace("hh", "HH");      // 24小时制
+            result = result.Replace("h", "H");        // 24小时制
+            result = result.Replace("ss", "ss");      // 秒
+            result = result.Replace("s", "s");         // 秒
+            
+            // AM/PM 标记
+            result = result.Replace("am/pm", "tt");
+            result = result.Replace("a/p", "t");
+            
+            // 移除Excel特有的字符
+            result = result.Replace("\\-", "-");
+            result = result.Replace("\\/", "/");
+            result = result.Replace("\\ ", " ");
+            result = result.Replace("\"", "");
+            result = result.Replace("@", "");
+            
+            return result;
+        }
+        
+        private static string ApplyExcelFormat(double value, string formatString)
+        {
+            try
+            {
+                // 处理百分比格式
+                if (formatString.Contains("%"))
+                {
+                    double percentValue = value * 100;
+                    string numberFormat = ExtractNumberFormat(formatString.Replace("%", ""));
+                    return percentValue.ToString(numberFormat) + "%";
+                }
+                
+                // 处理货币格式
+                if (formatString.Contains("¥") || formatString.Contains("$") || formatString.Contains("€") || formatString.Contains("₤"))
+                {
+                    string currency = ExtractCurrencySymbol(formatString);
+                    string numberFormat = ExtractNumberFormat(formatString.Replace(currency, ""));
+                    return currency + value.ToString(numberFormat);
+                }
+                
+                // 处理其他数字格式
+                return value.ToString(ExtractNumberFormat(formatString));
+            }
+            catch
+            {
+                // 如果格式解析失败，返回默认值
+                return value.ToString();
+            }
+        }
+        
+        private static string ExtractCurrencySymbol(string formatString)
+        {
+            if (formatString.Contains("¥")) return "¥";
+            if (formatString.Contains("$")) return "$";
+            if (formatString.Contains("€")) return "€";
+            if (formatString.Contains("₤")) return "₤";
+            return "";
+        }
+        
+        private static string ExtractNumberFormat(string formatString)
+        {
+            // 移除所有非格式字符
+            string cleanFormat = formatString.Replace(",", "").Replace("¥", "").Replace("$", "").Replace("€", "").Replace("₤", "");
+            
+            // 计算小数位数
+            if (cleanFormat.Contains("."))
+            {
+                string[] parts = cleanFormat.Split('.');
+                if (parts.Length == 2)
+                {
+                    int decimalPlaces = parts[1].Count(c => c == '0' || c == '#');
+                    if (decimalPlaces > 0)
+                    {
+                        // 检查是否需要千分位
+                        bool useThousands = formatString.Contains(",");
+                        return useThousands ? $"N{decimalPlaces}" : $"F{decimalPlaces}";
+                    }
+                }
+            }
+            
+            // 检查是否需要千分位（无小数）
+            if (formatString.Contains(",") || cleanFormat.Contains("#,"))
+            {
+                return "N0";
+            }
+            
+            // 默认格式
+            return cleanFormat.Contains("#") || cleanFormat.Contains("0") ? "F2" : "G";
+        }
+
+        private static string GetFormulaCellValue(ICell cell)
+        {
+            try
+            {
+                // 获取公式计算后的值
+                switch (cell.CachedFormulaResultType)
+                {
+                    case CellType.Numeric:
+                        return FormatNumericCell(cell);
+                    case CellType.String:
+                        return cell.StringCellValue ?? string.Empty;
+                    case CellType.Boolean:
+                        return cell.BooleanCellValue.ToString();
+                    case CellType.Blank:
+                        return string.Empty;
+                    case CellType.Error:
+                        return cell.CellFormula ?? string.Empty;
+                    default:
+                        // 尝试获取计算后的值
+                        if (cell.CachedFormulaResultType == CellType.Unknown)
+                        {
+                            // 对于未知类型，尝试强制计算
+                            switch (cell.CellType)
+                            {
+                                case CellType.String:
+                                    return cell.StringCellValue ?? string.Empty;
+                                case CellType.Numeric:
+                                    return FormatNumericCell(cell);
+                                default:
+                                    return cell.CellFormula ?? string.Empty;
+                            }
+                        }
+                        return cell.CellFormula ?? string.Empty;
+                }
+            }
+            catch
+            {
+                // 如果获取计算值失败，返回公式本身
+                return cell.CellFormula ?? string.Empty;
+            }
         }
 
         public static CellStyle ExtractCellStyle(ICell cell)
