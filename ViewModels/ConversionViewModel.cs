@@ -31,8 +31,8 @@ namespace JoPdfConverter.ViewModels
 
         // 布局设置属性
         private PdfPageMode _pageMode = PdfPageMode.ContentSize;
-        private PdfOrientation _orientation = PdfOrientation.Landscape;
-        private PdfPageSizeName _pageSizeName = PdfPageSizeName.A4;
+        private bool _isLandscape = true;
+        private PdfPageSizeName _pageSize = PdfPageSizeName.A4;
         private bool _centerContent = true;
         private bool _showPageNumbers = true;   
         private float _marginTop = 10f;  // 减小边距
@@ -137,30 +137,25 @@ namespace JoPdfConverter.ViewModels
             {
                 _pageMode = value;
                 OnPropertyChanged();
-                // 当切换到ContentSize时，自动禁用页码显示
-                if (value == PdfPageMode.ContentSize)
-                {
-                    ShowPageNumbers = false;
-                }
             }
         }
 
-        public PdfOrientation Orientation
+        public bool IsLandscape
         {
-            get => _orientation;
+            get => _isLandscape;
             set
             {
-                _orientation = value;
+                _isLandscape = value;
                 OnPropertyChanged();
             }
         }
 
-        public PdfPageSizeName PageSizeName
+        public PdfPageSizeName PageSize
         {
-            get => _pageSizeName;
+            get => _pageSize;
             set
             {
-                _pageSizeName = value;
+                _pageSize = value;
                 OnPropertyChanged();
             }
         }
@@ -482,9 +477,9 @@ namespace JoPdfConverter.ViewModels
                                 var layout = new PdfLayoutOptions
                                 {
                                     PageMode = _pageMode,                    
-                                    Orientation = _orientation,
+                                    IsLandscape = _isLandscape,
                                     // ContentSize模式下使用默认值，但PdfGenerator会忽略它
-                                    PageSizeName = _pageSizeName,
+                                    PageSize = _pageSize,
                                     // 将毫米转换为点（QuestPDF使用点作为单位）
                                     MarginTop = MmToPoints(_marginTop),
                                     MarginBottom = MmToPoints(_marginBottom),
@@ -499,12 +494,12 @@ namespace JoPdfConverter.ViewModels
                                     FloatingIconScale = _floatingIconScale
                                 };
 
-                                Log.Debug("开始转换文件 {FileName}，布局参数: PageMode={PageMode}, Orientation={Orientation}, PageSize={PageSize}, " +
+                                Log.Debug("开始转换文件 {FileName}，布局参数: PageMode={PageMode}, IsLandscape={IsLandscape}, PageSize={PageSize}, " +
                                          "Margins=({MarginTop:F1},{MarginBottom:F1},{MarginLeft:F1},{MarginRight:F1}), " +
                                          "CenterContent={CenterContent}, ShowPageNumbers={ShowPageNumbers}, " +
                                          "Header=({HeaderStartRow}-{HeaderEndRow}), Footer=({FooterStartRow}-{FooterEndRow}), " +
                                          "FloatingIconScale={FloatingIconScale}", 
-                                         item.FileName, layout.PageMode, layout.Orientation, layout.PageSizeName,
+                                         item.FileName, layout.PageMode, layout.IsLandscape, layout.PageSize,
                                          layout.MarginTop, layout.MarginBottom, layout.MarginLeft, layout.MarginRight,
                                          layout.CenterContent, layout.ShowPageNumbers,
                                          layout.HeaderStartRow, layout.HeaderEndRow,
@@ -542,11 +537,11 @@ namespace JoPdfConverter.ViewModels
                             }
                             catch (Exception ex)
                             {
-                                Log.Error(ex, "处理文件 {FileName} 时发生异常，布局参数: PageMode={PageMode}, Orientation={Orientation}, PageSize={PageSize}, " +
+                                Log.Error(ex, "处理文件 {FileName} 时发生异常，布局参数: PageMode={PageMode}, IsLandscape={IsLandscape}, PageSize={PageSize}, " +
                                          "Margins=({MarginTop:F1},{MarginBottom:F1},{MarginLeft:F1},{MarginRight:F1}), " +
                                          "CenterContent={CenterContent}, ShowPageNumbers={ShowPageNumbers}, " +
                                          "Header=({HeaderStartRow}-{HeaderEndRow}), Footer=({FooterStartRow}-{FooterEndRow})", 
-                                         item.FileName, _pageMode, _orientation, _pageSizeName,
+                                         item.FileName, _pageMode, _isLandscape, _pageSize,
                                          MmToPoints(_marginTop), MmToPoints(_marginBottom), MmToPoints(_marginLeft), MmToPoints(_marginRight),
                                          _centerContent, _showPageNumbers,
                                          _headerStartRow, _headerEndRow,

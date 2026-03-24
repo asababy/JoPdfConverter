@@ -64,17 +64,100 @@ namespace JoPdfConverter.Core
         static PdfGenerator()
         {
             QuestPDF.Settings.License = LicenseType.Community;
+            QuestPDF.Settings.EnableDebugging = true; // 启用调试信息
         }
 
+        /// <summary>
+        /// 外部入口：智能PDF生成，支持自动降级和错误恢复
+        /// </summary>
         public string GeneratePdf(TemplateData data, PdfLayoutOptions? options = null)
+        {
+            var layout = options ?? PdfLayoutOptions.Default;
+            
+            // 非ContentSize模式直接生成
+            if (layout.PageMode != PdfPageMode.ContentSize)
+                return GeneratePdfInternal(data, layout);
+
+            // ContentSize模式：先尝试单页，失败时智能降级
+            try
+            {
+                Log.Debug("尝试ContentSize单页模式生成PDF");
+                var singlePageLayout = CreateLayoutWithOptions(layout, false);
+                return GeneratePdfInternal(data, singlePageLayout);
+            }
+            catch (QuestPDF.Drawing.Exceptions.DocumentLayoutException ex)
+            {
+                Log.Warning(ex, "ContentSize单页模式失败，自动降级为LongPage分页模式");
+                
+                try
+                {
+                    var longPageLayout = CreateLayoutWithOptions(layout, true);
+                    return GeneratePdfInternal(data, longPageLayout);
+                }
+                catch (Exception fallbackEx)
+                {
+                    Log.Error(fallbackEx, "LongPage模式也失败，尝试Fixed模式作为最后手段");
+                    
+                    var fixedLayout = new PdfLayoutOptions
+                    {
+                        PageMode = PdfPageMode.Fixed,
+                        PageSize = layout.PageSize,
+                        IsLandscape = layout.IsLandscape,
+                        MarginLeft = layout.MarginLeft,
+                        MarginRight = layout.MarginRight,
+                        MarginTop = layout.MarginTop,
+                        MarginBottom = layout.MarginBottom,
+                        CenterContent = layout.CenterContent,
+                        ShowPageNumbers = layout.ShowPageNumbers,
+                        FloatingIconScale = layout.FloatingIconScale,
+                        HeaderStartRow = layout.HeaderStartRow,
+                        HeaderEndRow = layout.HeaderEndRow,
+                        FooterStartRow = layout.FooterStartRow,
+                        FooterEndRow = layout.FooterEndRow
+                    };
+                    
+                    return GeneratePdfInternal(data, fixedLayout);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 创建带有指定LongPageMode选项的布局配置副本
+        /// </summary>
+        private static PdfLayoutOptions CreateLayoutWithOptions(PdfLayoutOptions original, bool longPageMode)
+        {
+            return new PdfLayoutOptions
+            {
+                PageMode = original.PageMode,
+                PageSize = original.PageSize,
+                IsLandscape = original.IsLandscape,
+                LongPageMode = longPageMode,
+                MarginTop = original.MarginTop,
+                MarginBottom = original.MarginBottom,
+                MarginLeft = original.MarginLeft,
+                MarginRight = original.MarginRight,
+                CenterContent = original.CenterContent,
+                ShowPageNumbers = original.ShowPageNumbers,
+                FloatingIconScale = original.FloatingIconScale,
+                HeaderStartRow = original.HeaderStartRow,
+                HeaderEndRow = original.HeaderEndRow,
+                FooterStartRow = original.FooterStartRow,
+                FooterEndRow = original.FooterEndRow
+            };
+        }
+
+        /// <summary>
+        /// 内部PDF生成实现
+        /// </summary>
+        private string GeneratePdfInternal(TemplateData data, PdfLayoutOptions layout)
         {
             try
             {
-                Log.Debug("开始生成PDF，布局模式: {PageMode}", options?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+                Log.Debug("开始生成PDF，布局模式: {PageMode}, LongPage模式: {LongPageMode}", 
+                    layout.PageMode, layout.LongPageMode);
                 
                 using var ms = new MemoryStream();
 
-                var layout = options ?? PdfLayoutOptions.Default;
                 var contentSize = GetContentSize(layout, data);
                 var pageSize = ResolvePageSize(layout, contentSize);
 
@@ -258,18 +341,25 @@ namespace JoPdfConverter.Core
                                                     right = HasRightBorder(data, endCol, startRow, endRow);
                                                 }
 
-                                                td.Height(height)
-                                                .ScaleToFit()
-                                                .Element(e =>
+                                                td.Element(e =>
                                                 {
-                                                    var content = e;
-                                                    if (GenerateFixedModePages.ShouldShowEntire(layout, rowSpan, height, availableHeight))
-                                                        content = content.ShowEntire();
-
-                                                    content.ApplyCellStyle(cell.Style, top, right, bottom, left)
-                                                    .Text(cell.Text)
-                                                    .FontSize(cell.Style.FontSize)
-                                                    .FontFamily(cell.Style.FontFamily);
+                                                    // ContentSize模式下不设置单元格高度约束，让内容自然流动
+                                                    if (layout.PageMode == PdfPageMode.ContentSize)
+                                                    {
+                                                        e.ApplyCellStyle(cell.Style, top, right, bottom, left)
+                                                         .Text(cell.Text)
+                                                         .FontSize(cell.Style.FontSize)
+                                                         .FontFamily(cell.Style.FontFamily)
+                                                         .LineHeight(1.2f);
+                                                    }
+                                                    else
+                                                    {
+                                                        e.ScaleToFit()
+                                                         .ApplyCellStyle(cell.Style, top, right, bottom, left)
+                                                         .Text(cell.Text)
+                                                         .FontSize(cell.Style.FontSize)
+                                                         .FontFamily(cell.Style.FontFamily);
+                                                    }
                                                 });
                                             }
                                         }
@@ -359,7 +449,8 @@ namespace JoPdfConverter.Core
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "PDF生成失败，布局模式: {PageMode}", options?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+                Log.Error(ex, "PDF生成失败，布局模式: {PageMode}, LongPage模式: {LongPageMode}", 
+                    layout.PageMode, layout.LongPageMode);
                 throw;
             }
         }
@@ -511,12 +602,60 @@ namespace JoPdfConverter.Core
             float width = Math.Max(maxRight, minSize);
             float height = Math.Max(maxBottom, minSize);
 
+            // 智能内容复杂度分析
+            AnalyzeContentComplexity(d, width, height, options);
+
             if (options.PageMode == PdfPageMode.Fixed)
             {
                 return GenerateFixedModePages.ApplyFixedSizeLimits(options, width, height);
             }
 
             return (width, height);
+        }
+
+        /// <summary>
+        /// 智能分析内容复杂度，提供模式选择建议
+        /// </summary>
+        private static void AnalyzeContentComplexity(TemplateData d, float width, float height, PdfLayoutOptions options)
+        {
+            if (options.PageMode != PdfPageMode.ContentSize)
+                return;
+
+            // 计算内容复杂度指标
+            int rowCount = d.Cells.Count;
+            int colCount = d.ColumnWidths.Count;
+            float avgRowHeight = rowCount > 0 ? height / rowCount : 0;
+            float avgColWidth = colCount > 0 ? width / colCount : 0;
+            
+            // 估算内容密度（字符数/面积）
+            int totalChars = d.Cells.Sum(row => row.Sum(cell => cell.Text?.Length ?? 0));
+            float contentArea = width * height;
+            float density = contentArea > 0 ? totalChars / contentArea : 0;
+
+            // 基于实际内容尺寸的智能建议
+            if (height > 10000) // 超高内容
+            {
+                Log.Information("检测到超高内容({Height:F1}pt)，建议使用Fixed模式以获得稳定分页", height);
+            }
+            else if (width > 800) // 超宽内容
+            {
+                Log.Information("检测到超宽内容({Width:F1}pt)，建议使用A3横向页面", width);
+            }
+            else if (rowCount > 200 && avgRowHeight < 15) // 大量窄行
+            {
+                Log.Information("检测到大量行数据({RowCount}行)，建议使用Fixed模式", rowCount);
+            }
+            else if (colCount > 15 && avgColWidth < 50) // 大量窄列
+            {
+                Log.Information("检测到复杂表格结构({ColCount}列)，建议使用A3横向", colCount);
+            }
+            else if (density > 0.01) // 高密度内容
+            {
+                Log.Information("检测到高密度内容，建议使用Fixed模式以避免布局冲突");
+            }
+
+            Log.Debug("内容分析: {RowCount}行 x {ColCount}列, 尺寸: {Width:F1}x{Height:F1}pt, 密度: {Density:F4}", 
+                rowCount, colCount, width, height, density);
         }
 
         private static PageSize ResolvePageSize(PdfLayoutOptions options, (float Width, float Height) contentSize)

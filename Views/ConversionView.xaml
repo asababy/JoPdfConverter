@@ -133,18 +133,21 @@
                             </ComboBox>
 
                             <TextBlock Grid.Row="1" Text="页面方向:" VerticalAlignment="Center" Foreground="#7E8299"/>
-                            <ComboBox Grid.Row="1" Grid.Column="1" Height="30" SelectedValue="{Binding Orientation}" SelectedValuePath="Tag">
-                                <ComboBoxItem Content="横向 (Landscape)" Tag="Landscape"/>
-                                <ComboBoxItem Content="纵向 (Portrait)" Tag="Portrait"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" Height="30" SelectedValue="{Binding IsLandscape}" SelectedValuePath="Tag">
+                                <ComboBoxItem Content="横向 (Landscape)" Tag="True"/>
+                                <ComboBoxItem Content="纵向 (Portrait)" Tag="False"/>
                             </ComboBox>
 
                             <TextBlock Grid.Row="2" Text="纸张大小:" VerticalAlignment="Center" Foreground="#7E8299" Margin="0,10,0,0"
                                        Visibility="{Binding PageMode, Converter={StaticResource PageModeToPageSizeEnabledConverter}}"/>
-                            <ComboBox Grid.Row="2" Grid.Column="1" Height="30" Margin="0,10,0,0" Text="{Binding PageSizeName}" SelectedValue="{Binding PageSizeName}" SelectedValuePath="Tag"
+                            <ComboBox Grid.Row="2" Grid.Column="1" Height="30" Margin="0,10,0,0" Text="{Binding PageSize}" SelectedValue="{Binding PageSize}" SelectedValuePath="Tag"
                                       IsEnabled="{Binding PageMode, Converter={StaticResource PageModeToPageSizeEnabledConverter}}"
                                       Visibility="{Binding PageMode, Converter={StaticResource PageModeToPageSizeEnabledConverter}}">
-                                <ComboBoxItem Content="A4 (210×297mm)" Tag="A4"/>
+                                <ComboBoxItem Content="A0 (841×1189mm)" Tag="A0"/>
+                                <ComboBoxItem Content="A1 (594×841mm)" Tag="A1"/>
+                                <ComboBoxItem Content="A2 (420×594mm)" Tag="A2"/>
                                 <ComboBoxItem Content="A3 (297×420mm)" Tag="A3"/>
+                                <ComboBoxItem Content="A4 (210×297mm)" Tag="A4"/>
                                 <ComboBoxItem Content="A5 (148×210mm)" Tag="A5"/>
                                 <ComboBoxItem Content="Letter (216×279mm)" Tag="Letter"/>
                             </ComboBox>

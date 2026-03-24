@@ -1,20 +1,14 @@
 using JoPdfConverter.Models.Core;
-using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using QuestPDF.Helpers;
 
 namespace JoPdfConverter.Core
 {
-    /// <summary>
-    /// 内容尺寸页面生成器 - 处理ContentSize模式的页面尺寸计算
-    /// </summary>
     public static class GenerateContentSizePage
     {
-        /// <summary>
-        /// 根据内容尺寸生成页面尺寸
-        /// </summary>
-        /// <param name="options">PDF布局选项</param>
-        /// <param name="contentSize">内容尺寸</param>
-        /// <returns>页面尺寸</returns>
+        private const float MaxPdfSize = 14400f;
+        private const float MinPageSize = 100f;
+
         public static PageSize GeneratePageSize(PdfLayoutOptions options, (float Width, float Height) contentSize)
         {
             float width = contentSize.Width + options.MarginLeft + options.MarginRight;
@@ -23,11 +17,27 @@ namespace JoPdfConverter.Core
             if (options.ShowPageNumbers)
                 height += 30f;
 
+            // 微调容差，避免 QuestPDF layout overflow
             width += 2f;
             height += 5f;
 
-            width = Math.Max(width, 100f);
-            height = Math.Max(height, 100f);
+            width = Math.Max(width, MinPageSize);
+            height = Math.Max(height, MinPageSize);
+
+            width = Math.Min(width, MaxPdfSize);
+
+            // ---------- 核心策略 ----------
+
+            if (!options.LongPageMode)
+            {
+                // 优先尝试单页
+                height = Math.Min(height, MaxPdfSize);
+            }
+            else
+            {
+                // 降级为分页模式                
+                height = Math.Min(height, MaxPdfSize - 1f);
+            }
 
             return new PageSize(width, height);
         }

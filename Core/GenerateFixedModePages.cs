@@ -26,11 +26,27 @@ namespace JoPdfConverter.Core
             float maxWidth;
             float maxHeight;
 
-            switch (options.PageSizeName)
+            switch (options.PageSize)
             {
+                case PdfPageSizeName.A0:
+                    maxWidth = PageSizes.A0.Width;
+                    maxHeight = PageSizes.A0.Height;
+                    break;
+                case PdfPageSizeName.A1:
+                    maxWidth = PageSizes.A1.Width;
+                    maxHeight = PageSizes.A1.Height;
+                    break;
+                case PdfPageSizeName.A2:
+                    maxWidth = PageSizes.A2.Width;
+                    maxHeight = PageSizes.A2.Height;
+                    break;
                 case PdfPageSizeName.A3:
                     maxWidth = PageSizes.A3.Width;
                     maxHeight = PageSizes.A3.Height;
+                    break;
+                case PdfPageSizeName.A4:
+                    maxWidth = PageSizes.A4.Width;
+                    maxHeight = PageSizes.A4.Height;
                     break;
                 case PdfPageSizeName.A5:
                     maxWidth = PageSizes.A5.Width;
@@ -46,7 +62,7 @@ namespace JoPdfConverter.Core
                     break;
             }
 
-            if (options.Orientation == PdfOrientation.Landscape)
+            if (options.IsLandscape)
                 (maxWidth, maxHeight) = (maxHeight, maxWidth);
 
             float allowance = ConversionConstants.MARGIN_ALLOWANCE_PT;
@@ -63,15 +79,19 @@ namespace JoPdfConverter.Core
         /// <returns>页面尺寸</returns>
         public static PageSize GeneratePageSize(PdfLayoutOptions options)
         {
-            var baseSize = options.PageSizeName switch
+            var baseSize = options.PageSize switch
             {
+                PdfPageSizeName.A0 => PageSizes.A0,
+                PdfPageSizeName.A1 => PageSizes.A1,
+                PdfPageSizeName.A2 => PageSizes.A2,
                 PdfPageSizeName.A3 => PageSizes.A3,
+                PdfPageSizeName.A4 => PageSizes.A4,
                 PdfPageSizeName.A5 => PageSizes.A5,
                 PdfPageSizeName.Letter => PageSizes.Letter,
                 _ => PageSizes.A4
             };
 
-            return options.Orientation == PdfOrientation.Landscape
+            return options.IsLandscape
                 ? new PageSize(baseSize.Height, baseSize.Width)
                 : baseSize;
         }

@@ -8,16 +8,13 @@ namespace JoPdfConverter.Models.Core
         Fixed
     }
 
-    public enum PdfOrientation
-    {
-        Portrait,
-        Landscape
-    }
-
     public enum PdfPageSizeName
     {
-        A4,
+        A0,
+        A1,
+        A2,
         A3,
+        A4,
         A5,
         Letter
     }
@@ -27,8 +24,15 @@ namespace JoPdfConverter.Models.Core
         public static PdfLayoutOptions Default { get; } = new PdfLayoutOptions();
 
         public PdfPageMode PageMode { get; set; } = PdfPageMode.ContentSize;
-        public PdfPageSizeName PageSizeName { get; set; } = PdfPageSizeName.A4;
-        public PdfOrientation Orientation { get; set; } = PdfOrientation.Landscape;
+        public PdfPageSizeName PageSize { get; set; } = PdfPageSizeName.A4;
+        public bool IsLandscape { get; set; } = true;
+
+        /// <summary>
+        /// 是否启用长页面模式（用于ContentSize模式下的分页处理）
+        /// false: 尝试单页显示，失败时可能抛出异常
+        /// true: 启用分页模式，内容超出时自动分页
+        /// </summary>
+        public bool LongPageMode { get; set; } = false;
 
         public float MarginTop { get; set; } = 10f;
         public float MarginBottom { get; set; } = 10f;

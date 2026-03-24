@@ -118,7 +118,12 @@ namespace JoPdfConverter.Core
                 // 改用像素单位，这对于等比缩放计算更精确
                 float width = (float)sheet.GetColumnWidthInPixels(i);
                 float widthPoints = PixelsToPoints(width);
-                templateData.ColumnWidths.Add(widthPoints > 0 ? widthPoints : PixelsToPoints(50f));
+                
+                // 为防止换行，给每列增加额外的缓冲空间（约10%）
+                // 这可以解决Excel和PDF字体度量差异导致的意外换行
+                float bufferedWidth = widthPoints > 0 ? widthPoints * 1.1f : PixelsToPoints(50f);
+                
+                templateData.ColumnWidths.Add(bufferedWidth);
             }
         }
 
@@ -127,7 +132,7 @@ namespace JoPdfConverter.Core
             int rowCount = sheet.LastRowNum + 1;
             float defaultHeight = sheet.DefaultRowHeightInPoints;
             if (defaultHeight <= 0)
-                defaultHeight = 12f;
+                defaultHeight = 15f; // 增加默认行高，避免文本截断
 
             for (int i = 0; i < rowCount; i++)
             {
@@ -136,6 +141,9 @@ namespace JoPdfConverter.Core
                     ? row.HeightInPoints
                     : defaultHeight;
 
+                // 确保最小行高，避免文本无法显示
+                height = Math.Max(height, 12f);
+                
                 templateData.RowHeights.Add(height);
             }
         }
