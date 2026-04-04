@@ -1,5 +1,8 @@
 using System.IO;
+using System.Text.Json;
 using System.Windows;
+using JoPdfConverter.Core.Models;
+using JoPdfConverter.Services;
 using Serilog;
 
 namespace JoPdfConverter
@@ -42,6 +45,13 @@ namespace JoPdfConverter
                     Log.Error(args.Exception, "UI线程未处理异常");
                     args.Handled = true;
                 };
+
+                if (IsWorkerMode(e.Args))
+                {
+                    ExecuteWorkerMode(e.Args);
+                    Shutdown(0);
+                    return;
+                }
             }
             catch (Exception ex)
             {
@@ -49,6 +59,47 @@ namespace JoPdfConverter
             }
             
             base.OnStartup(e);
+        }
+
+        private static bool IsWorkerMode(string[] args)
+        {
+            return args.Length >= 3 && args[0] == "--worker";
+        }
+
+        private static void ExecuteWorkerMode(string[] args)
+        {
+            string requestPath = args[1];
+            string responsePath = args[2];
+
+            var response = new WorkerConversionResponse();
+
+            try
+            {
+                var requestJson = File.ReadAllText(requestPath);
+                var request = JsonSerializer.Deserialize<WorkerConversionRequest>(requestJson)
+                              ?? throw new InvalidOperationException("无法读取转换请求。");
+
+                Log.Information("Worker模式开始处理，Input={InputExcelPath}, SkipImages={SkipImages}",
+                    request.InputExcelPath, request.SkipImages);
+
+                byte[] excelBytes = File.ReadAllBytes(request.InputExcelPath);
+                byte[] pdfBytes = JoPdfService.ConvertExcelToPdfBytes(excelBytes, request.Layout, request.SkipImages);
+                File.WriteAllBytes(request.OutputPdfPath, pdfBytes);
+
+                response.Success = true;
+                response.SkipImages = request.SkipImages;
+
+                Log.Information("Worker模式处理完成，Output={OutputPdfPath}, SkipImages={SkipImages}",
+                    request.OutputPdfPath, request.SkipImages);
+            }
+            catch (Exception ex)
+            {
+                response.Success = false;
+                response.ErrorMessage = ex.ToString();
+                Log.Error(ex, "Worker模式处理失败");
+            }
+
+            File.WriteAllText(responsePath, JsonSerializer.Serialize(response));
         }
 
         private string GetProjectDirectory()

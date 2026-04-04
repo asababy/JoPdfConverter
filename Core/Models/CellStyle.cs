@@ -17,6 +17,7 @@ namespace JoPdfConverter.Core.Models
 
         public int FontSize { get; set; } = 10;
         public string FontFamily { get; set; } = "SimSun";
+        public bool WrapText { get; set; }
 
         public HorizontalAlignment HorizontalAlignment { get; set; }
         public VerticalAlignment VerticalAlignment { get; set; }

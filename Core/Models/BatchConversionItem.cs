@@ -8,6 +8,9 @@ namespace JoPdfConverter.Core.Models
     {
         private ConversionStatus _status = ConversionStatus.Pending;
         private double _progress = 0;
+        private string _detailText = string.Empty;
+        private DateTime? _startTime;
+        private DateTime? _endTime;
 
         public string FilePath { get; set; } = string.Empty;
         public string FileName => System.IO.Path.GetFileName(FilePath);
@@ -24,9 +27,39 @@ namespace JoPdfConverter.Core.Models
         
         public string OutputPath { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
-        public DateTime? StartTime { get; set; }
-        public DateTime? EndTime { get; set; }
+        public DateTime? StartTime
+        {
+            get => _startTime;
+            set
+            {
+                _startTime = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ProcessingTime));
+            }
+        }
+
+        public DateTime? EndTime
+        {
+            get => _endTime;
+            set
+            {
+                _endTime = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ProcessingTime));
+            }
+        }
+
         public TimeSpan? ProcessingTime => StartTime.HasValue && EndTime.HasValue ? EndTime.Value - StartTime.Value : null;
+
+        public string DetailText
+        {
+            get => _detailText;
+            set
+            {
+                _detailText = value;
+                OnPropertyChanged();
+            }
+        }
         
         public double Progress
         {
@@ -43,6 +76,18 @@ namespace JoPdfConverter.Core.Models
         protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        public void UpdateElapsedDisplay(TimeSpan elapsed, string? prefix = null)
+        {
+            DetailText = string.IsNullOrWhiteSpace(prefix)
+                ? $"已耗时 {elapsed:mm\\:ss}"
+                : $"{prefix} | 已耗时 {elapsed:mm\\:ss}";
+        }
+
+        public void ClearDetailText()
+        {
+            DetailText = string.Empty;
         }
     }
 

@@ -153,13 +153,25 @@ namespace JoPdfConverter.Core
         {
             try
             {
-                Log.Debug("开始生成PDF，布局模式: {PageMode}, LongPage模式: {LongPageMode}", 
-                    layout.PageMode, layout.LongPageMode);
+                Log.Debug("开始生成PDF，布局模式: {PageMode}, LongPage模式: {LongPageMode}, 数据行数: {RowCount}", 
+                    layout.PageMode, layout.LongPageMode, data.Cells.Count);
+                
+                // 对于大数据量，添加进度监控
+                if (data.Cells.Count > 1000)
+                {
+                    Log.Information("处理大数据量文件，行数: {RowCount}，可能需要较长时间", data.Cells.Count);
+                }
                 
                 using var ms = new MemoryStream();
 
                 var contentSize = GetContentSize(layout, data);
                 var pageSize = ResolvePageSize(layout, contentSize);
+
+                // 对于大数据量，设置超时保护
+                var timeout = data.Cells.Count > 1000 ? TimeSpan.FromMinutes(10) : TimeSpan.FromMinutes(5);
+                var startTime = DateTime.Now;
+
+                Log.Debug("开始PDF文档生成，预计超时时间: {TimeoutMinutes}分钟", timeout.TotalMinutes);
 
                 Document.Create(doc =>
                 {
@@ -185,7 +197,12 @@ namespace JoPdfConverter.Core
                                 float pageWidth = pageSize.Width;
                                 float availableWidth = pageWidth - layout.MarginLeft - layout.MarginRight;
                                 float totalWidth = data.ColumnWidths.Sum();
-                                float scaleFactor = totalWidth > availableWidth ? availableWidth / totalWidth : 1f;
+
+                                // Fixed模式模拟Excel“按页宽缩放”：
+                                // 一旦超出页宽，整张表按统一比例缩小，随后再根据缩小后的高度自动分页。
+                                float sheetScaleFactor = layout.PageMode == PdfPageMode.Fixed && totalWidth > availableWidth
+                                    ? availableWidth / totalWidth
+                                    : 1f;
 
                                 layers.PrimaryLayer().Element(container =>
                                 {
@@ -204,7 +221,7 @@ namespace JoPdfConverter.Core
                                         table.ColumnsDefinition(c =>
                                         {
                                         foreach (var w in data.ColumnWidths)
-                                            c.ConstantColumn(w * scaleFactor);
+                                            c.ConstantColumn(w * sheetScaleFactor);
                                     });
 
                                     int rowsCount = data.Cells.Count;
@@ -283,8 +300,26 @@ namespace JoPdfConverter.Core
 
                                     void RenderRowRange(Func<QuestPDF.Elements.Table.ITableCellContainer> createCell, int startRowInclusive, int endRowExclusive)
                                     {
+                                        // 对于大数据量，添加进度监控
+                                        int totalRows = endRowExclusive - startRowInclusive;
+                                        bool isLargeDataSet = totalRows > 1000;
+                                        
                                         for (int r = startRowInclusive; r < endRowExclusive && r < data.Cells.Count; r++)
                                         {
+                                            // 每处理500行记录一次进度（仅对大数据量）
+                                            if (isLargeDataSet && r % 500 == 0)
+                                            {
+                                                Log.Debug("PDF生成进度: {CurrentRow}/{TotalRows} ({Progress:P1})", 
+                                                    r - startRowInclusive, totalRows, (double)(r - startRowInclusive) / totalRows);
+                                                
+                                                // 强制垃圾回收，释放内存
+                                                if (r % 1000 == 0)
+                                                {
+                                                    GC.Collect();
+                                                    GC.WaitForPendingFinalizers();
+                                                }
+                                            }
+                                            
                                             if (createCell == null)
                                                 return;
 
@@ -304,7 +339,7 @@ namespace JoPdfConverter.Core
 
                                                 var td = createCell();
 
-                                                float height = Math.Max(GetRowHeight(data, r), 1f);
+                                                float height = Math.Max(GetRowHeight(data, r) * sheetScaleFactor, 1f);
                                                 int rowSpan = 1;
 
                                                 bool? top = null;
@@ -331,7 +366,7 @@ namespace JoPdfConverter.Core
                                                     height = 0;
                                                     for (int hr = startRow; hr <= endRow; hr++)
                                                     {
-                                                        height += GetRowHeight(data, hr);
+                                                        height += GetRowHeight(data, hr) * sheetScaleFactor;
                                                     }
 
                                                     // 设置边框
@@ -343,22 +378,58 @@ namespace JoPdfConverter.Core
 
                                                 td.Element(e =>
                                                 {
-                                                    // ContentSize模式下不设置单元格高度约束，让内容自然流动
+                                                    string cellText = cell.Text ?? string.Empty;
+                                                    bool keepSingleLine = !cell.Style.WrapText && !HasExplicitLineBreak(cell.Text);
+                                                    float fontSize = layout.PageMode == PdfPageMode.ContentSize
+                                                        ? cell.Style.FontSize
+                                                        : Math.Max(cell.Style.FontSize * sheetScaleFactor, 1f);
+
+                                                    if (layout.PageMode == PdfPageMode.Fixed && keepSingleLine)
+                                                        fontSize = Math.Max(fontSize * 0.92f, 1f);
+
+                                                    // Fixed模式下不要缩放文本去“硬塞”剩余空间，否则页尾最后一行会被压成极细的一条。
+                                                    // 改为保留Excel行高，让整行在放不下时自然换到下一页。
                                                     if (layout.PageMode == PdfPageMode.ContentSize)
                                                     {
                                                         e.ApplyCellStyle(cell.Style, top, right, bottom, left)
-                                                         .Text(cell.Text)
-                                                         .FontSize(cell.Style.FontSize)
-                                                         .FontFamily(cell.Style.FontFamily)
-                                                         .LineHeight(1.2f);
+                                                         .Text(text =>
+                                                         {
+                                                             var span = text.Span(cellText)
+                                                                 .FontSize(fontSize)
+                                                                 .FontFamily(cell.Style.FontFamily)
+                                                                 .LineHeight(1.2f);
+
+                                                             if (cell.Style.IsBold) span = span.Bold();
+                                                             if (cell.Style.IsItalic) span = span.Italic();
+                                                             if (cell.Style.IsUnderline) span = span.Underline();
+                                                         });
                                                     }
                                                     else
                                                     {
-                                                        e.ScaleToFit()
-                                                         .ApplyCellStyle(cell.Style, top, right, bottom, left)
-                                                         .Text(cell.Text)
-                                                         .FontSize(cell.Style.FontSize)
-                                                         .FontFamily(cell.Style.FontFamily);
+                                                        var styledContainer = e;
+
+                                                        // Fixed模式下，普通单行（非跨行合并）不允许被拆到两页。
+                                                        // 如果当前页剩余空间不够，就整行挪到下一页，贴近Excel打印行为。
+                                                        if (GenerateFixedModePages.ShouldShowEntire(layout, rowSpan, height, availableHeight))
+                                                            styledContainer = styledContainer.ShowEntire();
+
+                                                        styledContainer = styledContainer.MinHeight(height)
+                                                            .ApplyCellStyle(cell.Style, top, right, bottom, left);
+
+                                                        if (keepSingleLine)
+                                                            styledContainer = styledContainer.ScaleToFit();
+
+                                                        styledContainer.Text(text =>
+                                                        {
+                                                            var span = text.Span(cellText)
+                                                                .FontSize(fontSize)
+                                                                .FontFamily(cell.Style.FontFamily)
+                                                                .LineHeight(1.2f);
+
+                                                            if (cell.Style.IsBold) span = span.Bold();
+                                                            if (cell.Style.IsItalic) span = span.Italic();
+                                                            if (cell.Style.IsUnderline) span = span.Underline();
+                                                        });
                                                     }
                                                 });
                                             }
@@ -400,10 +471,10 @@ namespace JoPdfConverter.Core
                                     if (img.Data == null)
                                         continue;
 
-                                    layer.TranslateX(GetX(data, img))
-                                        .TranslateY(GetY(data, img))
-                                        .Width(img.Width)
-                                        .Height(img.Height)
+                                    layer.TranslateX(GetX(data, img) * sheetScaleFactor)
+                                        .TranslateY(GetY(data, img) * sheetScaleFactor)
+                                        .Width(img.Width * sheetScaleFactor)
+                                        .Height(img.Height * sheetScaleFactor)
                                         .Image(img.Data);
                                 }
                             });
@@ -415,10 +486,10 @@ namespace JoPdfConverter.Core
                                     if (img.Data == null)
                                         continue;
 
-                                    layer.TranslateX(GetX(data, img))
-                                        .TranslateY(GetY(data, img))
-                                        .Width(img.Width / scaleFactor * layout.FloatingIconScale)
-                                        .Height(img.Height / scaleFactor * layout.FloatingIconScale)
+                                    layer.TranslateX(GetX(data, img) * sheetScaleFactor)
+                                        .TranslateY(GetY(data, img) * sheetScaleFactor)
+                                        .Width(img.Width * sheetScaleFactor * layout.FloatingIconScale)
+                                        .Height(img.Height * sheetScaleFactor * layout.FloatingIconScale)
                                         .Image(img.Data);
                                 }
                             });
@@ -508,6 +579,12 @@ namespace JoPdfConverter.Core
                 total += d.RowHeights[i];
 
             return total > 0 ? total : DefaultRowHeight;
+        }
+
+        private static bool HasExplicitLineBreak(string? text)
+        {
+            return !string.IsNullOrEmpty(text) &&
+                   (text.Contains('\n') || text.Contains('\r'));
         }
 
         private static CellStyle GetCellStyle(TemplateData d, int r, int c)

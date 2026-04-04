@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:JoPdfConverter.Views"
              xmlns:local1="clr-namespace:JoPdfConverter.Helpers"
+             xmlns:models="clr-namespace:JoPdfConverter.Models.Core"
              xmlns:viewmodels="clr-namespace:JoPdfConverter.ViewModels"
              mc:Ignorable="d" 
              Background="#F5F7FA"
@@ -128,8 +129,8 @@
 
                             <TextBlock Text="页面模式:" VerticalAlignment="Center" Foreground="#7E8299"/>
                             <ComboBox Grid.Column="1" Height="30" SelectedValue="{Binding PageMode}" SelectedValuePath="Tag">
-                                <ComboBoxItem Content="ContentSize" Tag="ContentSize"/>
-                                <ComboBoxItem Content="Fixed" Tag="Fixed"/>
+                                <ComboBoxItem Content="ContentSize" Tag="{x:Static models:PdfPageMode.ContentSize}"/>
+                                <ComboBoxItem Content="Fixed" Tag="{x:Static models:PdfPageMode.Fixed}"/>
                             </ComboBox>
 
                             <TextBlock Grid.Row="1" Text="页面方向:" VerticalAlignment="Center" Foreground="#7E8299"/>
@@ -143,13 +144,13 @@
                             <ComboBox Grid.Row="2" Grid.Column="1" Height="30" Margin="0,10,0,0" Text="{Binding PageSize}" SelectedValue="{Binding PageSize}" SelectedValuePath="Tag"
                                       IsEnabled="{Binding PageMode, Converter={StaticResource PageModeToPageSizeEnabledConverter}}"
                                       Visibility="{Binding PageMode, Converter={StaticResource PageModeToPageSizeEnabledConverter}}">
-                                <ComboBoxItem Content="A0 (841×1189mm)" Tag="A0"/>
-                                <ComboBoxItem Content="A1 (594×841mm)" Tag="A1"/>
-                                <ComboBoxItem Content="A2 (420×594mm)" Tag="A2"/>
-                                <ComboBoxItem Content="A3 (297×420mm)" Tag="A3"/>
-                                <ComboBoxItem Content="A4 (210×297mm)" Tag="A4"/>
-                                <ComboBoxItem Content="A5 (148×210mm)" Tag="A5"/>
-                                <ComboBoxItem Content="Letter (216×279mm)" Tag="Letter"/>
+                                <ComboBoxItem Content="A0 (841×1189mm)" Tag="{x:Static models:PdfPageSizeName.A0}"/>
+                                <ComboBoxItem Content="A1 (594×841mm)" Tag="{x:Static models:PdfPageSizeName.A1}"/>
+                                <ComboBoxItem Content="A2 (420×594mm)" Tag="{x:Static models:PdfPageSizeName.A2}"/>
+                                <ComboBoxItem Content="A3 (297×420mm)" Tag="{x:Static models:PdfPageSizeName.A3}"/>
+                                <ComboBoxItem Content="A4 (210×297mm)" Tag="{x:Static models:PdfPageSizeName.A4}"/>
+                                <ComboBoxItem Content="A5 (148×210mm)" Tag="{x:Static models:PdfPageSizeName.A5}"/>
+                                <ComboBoxItem Content="Letter (216×279mm)" Tag="{x:Static models:PdfPageSizeName.Letter}"/>
                             </ComboBox>
                         </Grid>
 
@@ -262,6 +263,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="180"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
@@ -269,8 +271,16 @@
                                         <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" Foreground="#181C32"/>
                                         <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{Binding Status, Converter={StaticResource StatusToColorConverter}}"/>
                                     </StackPanel>
-                                    <ProgressBar Grid.Column="1" Width="100" Height="6" Value="{Binding Progress}" VerticalAlignment="Center" Margin="20,0"/>
-                                    <Button Grid.Column="2" Style="{StaticResource CloseButtonStyle}"
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DetailText}"
+                                               FontSize="11"
+                                               Foreground="#7E8299"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Left"
+                                               Margin="20,0,10,0"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <ProgressBar Grid.Column="2" Width="100" Height="6" Value="{Binding Progress}" VerticalAlignment="Center" Margin="20,0"/>
+                                    <Button Grid.Column="3" Style="{StaticResource CloseButtonStyle}"
                                             Command="{Binding DataContext.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                 </Grid>

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -12,6 +14,7 @@ using System.Windows.Input;
 using Microsoft.Win32;
 using JoPdfConverter.Core;
 using JoPdfConverter.Core.Models;
+using JoPdfConverter.Helpers;
 using JoPdfConverter.Services;
 using Serilog;
 using JoPdfConverter.Models.Core;
@@ -30,7 +33,7 @@ namespace JoPdfConverter.ViewModels
         private CancellationTokenSource? _cancellationTokenSource;
 
         // 布局设置属性
-        private PdfPageMode _pageMode = PdfPageMode.ContentSize;
+        private PdfPageMode _pageMode = PdfPageMode.Fixed;
         private bool _isLandscape = true;
         private PdfPageSizeName _pageSize = PdfPageSizeName.A4;
         private bool _centerContent = true;
@@ -313,6 +316,10 @@ namespace JoPdfConverter.ViewModels
                 {
                     item.Status = ConversionStatus.Skipped;
                     item.EndTime = DateTime.Now;
+                    if (item.ProcessingTime.HasValue)
+                        item.DetailText = $"已取消 | 用时 {item.ProcessingTime.Value:mm\\:ss}";
+                    else
+                        item.DetailText = "已取消";
                 }
             }
             catch (Exception ex)
@@ -367,7 +374,8 @@ namespace JoPdfConverter.ViewModels
                         BatchItems.Add(new BatchConversionItem
                         {
                             FilePath = fileName,
-                            Status = ConversionStatus.Pending
+                            Status = ConversionStatus.Pending,
+                            DetailText = "等待处理"
                         });
                     }
                 }
@@ -446,6 +454,7 @@ namespace JoPdfConverter.ViewModels
                                 item.Status = ConversionStatus.Processing;
                                 item.StartTime = DateTime.Now;
                                 item.Progress = 0;
+                                item.DetailText = "准备开始";
                             });
 
                             // 更新单个文件进度
@@ -506,8 +515,14 @@ namespace JoPdfConverter.ViewModels
                                          layout.FooterStartRow, layout.FooterEndRow,
                                          layout.FloatingIconScale);
 
-                                // 使用JoPdfService获取PDF Base64
-                                string pdfBase64 = JoPdfService.ConvertExcelToPdfBase64(excelBytes, layout);
+                                // 使用带心跳的转换包装器，避免长时间无进度看起来像“卡住”
+                                string pdfBase64 = await ConvertExcelToPdfBase64WithHeartbeatAsync(
+                                    excelBytes,
+                                    layout,
+                                    item,
+                                    i,
+                                    fileProgress,
+                                    _cancellationTokenSource.Token);
                                 await UpdateProgress(fileProgress, 90);
 
                                 // 生成PDF文件名
@@ -527,6 +542,8 @@ namespace JoPdfConverter.ViewModels
                                     item.Progress = 100; // 确保进度显示满格
                                     item.OutputPath = pdfFilePath;
                                     item.EndTime = DateTime.Now;
+                                    if (item.ProcessingTime.HasValue)
+                                        item.DetailText = $"完成 | 用时 {item.ProcessingTime.Value:mm\\:ss}";
                                     CompletedCount++;
                                 });
                             }
@@ -554,6 +571,10 @@ namespace JoPdfConverter.ViewModels
                                     item.Progress = item.Progress > 0 ? item.Progress : 0; // 保持当前进度或设为0
                                     item.ErrorMessage = ex.Message;
                                     item.EndTime = DateTime.Now;
+                                    if (item.ProcessingTime.HasValue)
+                                        item.DetailText = $"失败 | 用时 {item.ProcessingTime.Value:mm\\:ss}";
+                                    else
+                                        item.DetailText = "失败";
                                     CompletedCount++;
                                     
                                     // 记录错误但继续处理其他文件
@@ -609,6 +630,170 @@ namespace JoPdfConverter.ViewModels
         {
             await System.Threading.Tasks.Task.Delay(100);
             progress.Report(value);
+        }
+
+        private async Task<string> ConvertExcelToPdfBase64WithHeartbeatAsync(
+            byte[] excelBytes,
+            PdfLayoutOptions layout,
+            BatchConversionItem item,
+            int itemIndex,
+            IProgress<double> fileProgress,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await ConvertExcelToPdfBase64ViaWorkerAsync(
+                    excelBytes,
+                    layout,
+                    item,
+                    itemIndex,
+                    fileProgress,
+                    cancellationToken,
+                    skipImages: false,
+                    attemptName: "标准模式");
+            }
+            catch (Exception firstEx) when (!cancellationToken.IsCancellationRequested)
+            {
+                Log.Warning(firstEx, "文件 {FileName} 标准模式转换失败，尝试禁用图片后重试", item.FileName);
+
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    item.DetailText = "兼容模式(禁用图片) | 重试中";
+                    StatusMessage = $"正在重试 ({itemIndex + 1}/{TotalCount}): {item.FileName}，已切换为兼容模式";
+                });
+
+                fileProgress.Report(35);
+
+                return await ConvertExcelToPdfBase64ViaWorkerAsync(
+                    excelBytes,
+                    layout,
+                    item,
+                    itemIndex,
+                    fileProgress,
+                    cancellationToken,
+                    skipImages: true,
+                    attemptName: "兼容模式(禁用图片)");
+            }
+        }
+
+        private async Task<string> ConvertExcelToPdfBase64ViaWorkerAsync(
+            byte[] excelBytes,
+            PdfLayoutOptions layout,
+            BatchConversionItem item,
+            int itemIndex,
+            IProgress<double> fileProgress,
+            CancellationToken cancellationToken,
+            bool skipImages,
+            string attemptName)
+        {
+            string tempRoot = Path.Combine(Path.GetTempPath(), "JoPdfConverterWorker", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempRoot);
+
+            string inputPath = Path.Combine(tempRoot, Path.GetFileName(item.FilePath));
+            string outputPath = Path.Combine(tempRoot, Path.GetFileNameWithoutExtension(item.FilePath) + ".pdf");
+            string requestPath = Path.Combine(tempRoot, "request.json");
+            string responsePath = Path.Combine(tempRoot, "response.json");
+
+            try
+            {
+                await File.WriteAllBytesAsync(inputPath, excelBytes, cancellationToken);
+
+                var request = new WorkerConversionRequest
+                {
+                    InputExcelPath = inputPath,
+                    OutputPdfPath = outputPath,
+                    Layout = layout,
+                    SkipImages = skipImages
+                };
+
+                await File.WriteAllTextAsync(requestPath, JsonSerializer.Serialize(request), cancellationToken);
+
+                string exePath = Environment.ProcessPath
+                                 ?? Process.GetCurrentProcess().MainModule?.FileName
+                                 ?? throw new InvalidOperationException("无法定位当前程序路径。");
+
+                using var process = new Process
+                {
+                    StartInfo = new ProcessStartInfo
+                    {
+                        FileName = exePath,
+                        Arguments = $"--worker \"{requestPath}\" \"{responsePath}\"",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory
+                    }
+                };
+
+                if (!process.Start())
+                    throw new InvalidOperationException("无法启动转换子进程。");
+
+                var stopwatch = Stopwatch.StartNew();
+                double lastReportedProgress = 30;
+                bool slowFileLogged = false;
+                TimeSpan timeout = skipImages ? TimeSpan.FromSeconds(120) : TimeSpan.FromSeconds(75);
+
+                while (!process.HasExited)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    if (stopwatch.Elapsed > timeout)
+                    {
+                        try { process.Kill(true); } catch { }
+                        throw new TimeoutException($"{attemptName} 超时（{timeout.TotalSeconds:F0} 秒）。");
+                    }
+
+                    await Task.Delay(800, cancellationToken);
+
+                    lastReportedProgress = Math.Min(88, 30 + stopwatch.Elapsed.TotalSeconds * (skipImages ? 0.8 : 1.15));
+                    fileProgress.Report(lastReportedProgress);
+
+                    if (stopwatch.Elapsed.TotalSeconds >= 15 && !slowFileLogged)
+                    {
+                        slowFileLogged = true;
+                        Log.Information("文件 {FileName} {AttemptName} 耗时较长，已运行 {ElapsedSeconds:F0} 秒，仍在处理中",
+                            item.FileName, attemptName, stopwatch.Elapsed.TotalSeconds);
+                    }
+
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        item.UpdateElapsedDisplay(stopwatch.Elapsed, attemptName);
+                        StatusMessage = $"正在处理 ({itemIndex + 1}/{TotalCount}): {item.FileName}，{attemptName}";
+                    });
+                }
+
+                if (process.ExitCode != 0)
+                    throw new InvalidOperationException($"{attemptName} 子进程异常退出，ExitCode={process.ExitCode}");
+
+                if (!File.Exists(responsePath))
+                    throw new FileNotFoundException("未找到转换响应文件。", responsePath);
+
+                var response = JsonSerializer.Deserialize<WorkerConversionResponse>(await File.ReadAllTextAsync(responsePath, cancellationToken))
+                               ?? throw new InvalidOperationException("无法读取转换响应。");
+
+                if (!response.Success)
+                    throw new InvalidOperationException(response.ErrorMessage);
+
+                if (!File.Exists(outputPath))
+                    throw new FileNotFoundException("未找到输出PDF文件。", outputPath);
+
+                byte[] pdfBytes = await File.ReadAllBytesAsync(outputPath, cancellationToken);
+
+                Log.Information("文件 {FileName} 通过{AttemptName}转换成功，耗时 {ElapsedMilliseconds} ms, SkipImages={SkipImages}",
+                    item.FileName, attemptName, stopwatch.ElapsedMilliseconds, skipImages);
+
+                return Convert.ToBase64String(pdfBytes);
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(tempRoot))
+                        Directory.Delete(tempRoot, true);
+                }
+                catch
+                {
+                }
+            }
         }
 
         public virtual void OnPropertyChanged([CallerMemberName] string propertyName = "")

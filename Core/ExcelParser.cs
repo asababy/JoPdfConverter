@@ -8,16 +8,19 @@ using System.Linq;
 using JoPdfConverter.Core.Models;
 using JoPdfConverter.Helpers;
 using NPOI.Util;
+using Serilog;
 
 namespace JoPdfConverter.Core
 {
     public class ExcelParser
     {
-        public static TemplateData ParseExcelTemplate(byte[] excelBytes)
+        public static TemplateData ParseExcelTemplate(byte[] excelBytes, bool skipImages = false)
         {
             var templateData = new TemplateData();
             using (var stream = new MemoryStream(excelBytes))
             {
+                Log.Debug("开始解析Excel模板，文件大小: {Size} bytes, SkipImages={SkipImages}", excelBytes.Length, skipImages);
+
                 IWorkbook workbook = (excelBytes.Length > 4 && excelBytes[0] == 0x50 && excelBytes[1] == 0x4B)
                     ? new XSSFWorkbook(stream) : new HSSFWorkbook(stream);
 
@@ -42,13 +45,17 @@ namespace JoPdfConverter.Core
                 // 2. 解析行高
                 ParseRowHeights(sheet, templateData);
                 // 3. 解析图片
-                ParseImages(sheet, templateData);
+                if (!skipImages)
+                    ParseImages(sheet, templateData);
                 // 4. 解析单元格
                 ParseCells(sheet, templateData);
                 // 5. 解析合并区域
                 ParseMergedRegions(sheet, templateData);           
                 // 6. 修剪空行和列
                 TrimTrailingEmptyRowsAndColumns(templateData);
+
+                Log.Debug("Excel模板解析完成，Rows={Rows}, Cols={Cols}, Images={Images}, SkipImages={SkipImages}",
+                    templateData.Cells.Count, templateData.ColumnWidths.Count, templateData.Images.Count, skipImages);
             }
             return templateData;
         }
@@ -395,7 +402,7 @@ namespace JoPdfConverter.Core
                         return cell.CellFormula ?? string.Empty;
                     default:
                         // 尝试获取计算后的值
-                        if (cell.CachedFormulaResultType == CellType.Unknown)
+                        if (cell.CachedFormulaResultType == CellType.Formula)
                         {
                             // 对于未知类型，尝试强制计算
                             switch (cell.CellType)
@@ -430,6 +437,7 @@ namespace JoPdfConverter.Core
             IFont font = cell.Sheet.Workbook.GetFontAt(cellStyle.FontIndex);
             style.FontSize = (int)font.FontHeightInPoints;
             style.FontFamily = font.FontName;
+            style.WrapText = cellStyle.WrapText;
             style.HorizontalAlignment = StyleConverter.ConvertToHorizontalAlignment(cellStyle.Alignment);
             style.VerticalAlignment = StyleConverter.ConvertToVerticalAlignment(cellStyle.VerticalAlignment);
             return style;

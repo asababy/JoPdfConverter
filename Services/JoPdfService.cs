@@ -100,14 +100,15 @@ namespace JoPdfConverter.Services
         /// <param name="excelBytes">Excel文件字节数组</param>
         /// <param name="layout">PDF布局选项，为null时使用默认布局</param>
         /// <returns>PDF字节数组</returns>
-        public static byte[] ConvertExcelToPdfBytes(byte[] excelBytes, PdfLayoutOptions? layout = null)
+        public static byte[] ConvertExcelToPdfBytes(byte[] excelBytes, PdfLayoutOptions? layout = null, bool skipImages = false)
         {
             try
             {
-                Log.Debug("开始转换Excel字节数组到PDF字节数组，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+                Log.Debug("开始转换Excel字节数组到PDF字节数组，布局模式: {PageMode}, SkipImages={SkipImages}",
+                    layout?.PageMode ?? PdfLayoutOptions.Default.PageMode, skipImages);
 
                 // 解析Excel模板
-                var templateData = ExcelParser.ParseExcelTemplate(excelBytes);
+                var templateData = ExcelParser.ParseExcelTemplate(excelBytes, skipImages);
                 Log.Debug("Excel解析完成，行数: {Rows}, 列数: {Cols}", templateData.Cells.Count, templateData.ColumnWidths.Count);
 
                 // 生成PDF
@@ -119,7 +120,8 @@ namespace JoPdfConverter.Services
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "Excel转PDF字节数组失败，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+                Log.Error(ex, "Excel转PDF字节数组失败，布局模式: {PageMode}, SkipImages={SkipImages}",
+                    layout?.PageMode ?? PdfLayoutOptions.Default.PageMode, skipImages);
                 throw;
             }
         }
@@ -156,14 +158,15 @@ namespace JoPdfConverter.Services
         /// <param name="excelBytes">Excel文件字节数组</param>
         /// <param name="layout">PDF布局选项，为null时使用默认布局</param>
         /// <returns>PDF base64字符串</returns>
-        public static string ConvertExcelToPdfBase64(byte[] excelBytes, PdfLayoutOptions? layout = null)
+        public static string ConvertExcelToPdfBase64(byte[] excelBytes, PdfLayoutOptions? layout = null, bool skipImages = false)
         {
             try
             {
-                Log.Debug("开始转换Excel字节数组到PDF Base64，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+                Log.Debug("开始转换Excel字节数组到PDF Base64，布局模式: {PageMode}, SkipImages={SkipImages}",
+                    layout?.PageMode ?? PdfLayoutOptions.Default.PageMode, skipImages);
 
                 // 解析Excel模板
-                var templateData = ExcelParser.ParseExcelTemplate(excelBytes);
+                var templateData = ExcelParser.ParseExcelTemplate(excelBytes, skipImages);
                 Log.Debug("Excel解析完成，行数: {Rows}, 列数: {Cols}", templateData.Cells.Count, templateData.ColumnWidths.Count);
 
                 // 生成PDF并返回base64字符串
@@ -172,7 +175,8 @@ namespace JoPdfConverter.Services
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "Excel转PDF Base64失败，布局模式: {PageMode}", layout?.PageMode ?? PdfLayoutOptions.Default.PageMode);
+                Log.Error(ex, "Excel转PDF Base64失败，布局模式: {PageMode}, SkipImages={SkipImages}",
+                    layout?.PageMode ?? PdfLayoutOptions.Default.PageMode, skipImages);
                 throw;
             }
         }
